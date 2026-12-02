@@ -19,3 +19,4 @@ swappable face expressions, stroke-reveal arrow, captions timed to a script.
 - `tools/render-video.js` - render any `renderAt(t)` page to MP4; `tools/make_audio.py` - sound by code
 - Latest ad: `ad/stick-follow-ad-1x1-v4.mp4`
 - `tools/test-rig.js` - automated rig test; run it after any animation change
+- Fight scene: `fight/stick-fight-16x9.mp4` (source `fight/index.html`); tests: `node tools/test-fight.js fight/index.html`

@@ -80,6 +80,25 @@ Exit code 1 on failure, so it can gate a render. Findings that came from this te
 | Test itself over-reported skating for mirrored actors | measure foot position in world space (mirror about actor x) |
 Remaining known: hand up to 3 px short of the button for ~8 frames; small stop-shuffles <= 7 px/frame.
 
+## 9c. Fight scenes (`fight/index.html`, 1280x720, 20 s, 2 fighters)
+Techniques used (all code, all tested):
+- **Move envelope**: every attack = windup (-0.18) -> fast strike (cubic ease-out) -> hold -> recover, driven by `env(u, contactFraction)`.
+  Hand/foot targets are IK goals: `rel(x,y)` from the shoulder for punches, `F{x,y,w}` from the hip for kicks.
+- **Hit-stop**: at each contact the fighters' animation clock freezes for 0.04-0.28 s while camera shake keeps running
+  (`animTime(t)` / `realTime(a)` convert between the two clocks; sound uses real time).
+- **Reactions**: defender lean-back, head snap, flinch slide, "ouch" face, arms flail, all ramped over ~0.1 s (never one frame).
+- **Launch / KO**: whole-body `rot` about the hip + `limp` (ragdoll blend) + `crouch` that follows the fall so the body lands on the floor instead of slamming.
+- **Fake 3D spin**: `sx = cos(2*PI*u)` scales the figure horizontally so a spin kick reads as a turn.
+- **Juice**: starburst + comic word (POW!/BAM!!/BOOM!!), speed lines behind strikes, shockwave ring, white flash, dust on landing,
+  health bars with a yellow "damage trail", KO stars, confetti, announcer text on the empty floor area.
+- **Sound** (`fight/make_audio.py`): reads `fight/events.json` exported by `tools/export-events.js`, so SFX are placed from the animation itself.
+- **`tools/test-fight.js`**: renders each contact frame and measures attacker hand/foot -> defender torso distance.
+  Every scripted hit must land (<= 70 px), every scripted miss must whiff (> 70 px). Fails the run otherwise.
+  It caught an uppercut passing over the opponent's head and a "dodged" haymaker that actually hit.
+- Positions are authored as base footwork keys (`BX`) plus temporary lunge/flinch offsets; gait weight comes from base velocity.
+Rig additions in `lib/stickman-rig.js` (this file is now the master; `ad/index.html` keeps an older inline copy):
+`fight` (elbows down), `F` (foot targets), `limp`, `rot`, `sx`, `gx`, `spread`, faces `ko` / `ouch`, and `stick()` returns world points.
+
 ## 10. Known weaknesses of the current ad (v4) / ideas for v4
 - All stickmen share one body and gait; vary height, stroke width, walk speed, dance moves.
 - No squash-and-stretch, no anticipation before jumps, no follow-through on arms.
@@ -96,7 +115,9 @@ Remaining known: hand up to 3 px short of the button for ~8 frames; small stop-s
 | `lib/stickman-rig.js` | reusable rig, IK, faces, hats, icons, reveal |
 | `examples/minimal.html` | smallest use of the library |
 | `ad/index.html` | 20 s Facebook ad, full scene code |
+| `fight/` | 20 s fight scene: `index.html`, `make_audio.py`, `events.json`, `stick-fight-16x9.mp4` |
 | `ad/*.mp4` | rendered videos (v1-v4; v4 is the tested one) |
 | `tools/render-video.js`, `tools/make_audio.py` | video + audio generation |
 | `tools/test-rig.js` | automated per-frame rig test (reach, pops, skating) |
+| `tools/test-fight.js`, `tools/export-events.js` | hit/miss landing test, sound-event export |
 | `index.html`, `videos/` | first sample (16:9 and `?reel` vertical) |
