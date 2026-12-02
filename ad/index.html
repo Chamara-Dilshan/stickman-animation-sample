@@ -27,12 +27,14 @@ const easeOutBounce = x => { x = clamp(x); const n = 7.5625, d = 2.75;
   if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + .75;
   if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + .9375; return n * (x -= 2.625 / d) * x + .984375; };
 const rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-function ik(a, b, A, B, side = 1) {
+function ik(a, b, A, B, side = 1, key, meta) {
   let dx = b.x - a.x, dy = b.y - a.y; const full = Math.hypot(dx, dy) || 1;
   const d = Math.min(Math.max(full, Math.abs(A - B) + .01), A + B - .01);
   const q = (A * A - B * B + d * d) / (2 * d), h = Math.sqrt(Math.max(0, A * A - q * q));
   const u = dx / full, v = dy / full;
-  return [a, { x: a.x + q * u - h * v * side, y: a.y + q * v + h * u * side }, { x: a.x + u * d, y: a.y + v * d }];
+  const out = [a, { x: a.x + q * u - h * v * side, y: a.y + q * v + h * u * side }, { x: a.x + u * d, y: a.y + v * d }];
+  if (window.__ik && key) window.__ik.push({ key, over: full - (A + B), joint: out[1], end: out[2], target: b, meta });   // test hook
+  return out;
 }
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const INK = '#1e1c1a', BLUE = '#1877f2', RED = '#ff4d3d', YEL = '#ffc83d', PALETTE = ['#e63946', '#1d7bf2', '#2a9d8f', '#9b5de5', '#f4a100', '#ef476f'];
@@ -65,9 +67,13 @@ const D = { head: 60, arm: [86, 84], leg: [80, 80], trunk: 130 };
 function armTarget(a, side, sh, s, swing, t) {
   if (a.m === 'mix') { const A = armTarget(a.a, side, sh, s, swing, t), B = armTarget(a.b, side, sh, s, swing, t); return { x: lerp(A.x, B.x, a.k), y: lerp(A.y, B.y, a.k) }; }
   if (a.m === 'abs') return { x: a.x, y: a.y };
-  if (a.m === 'rel') return { x: sh.x + a.x * s, y: sh.y + a.y * s };
-  if (a.m === 'up') return { x: sh.x + side * 108 * s, y: sh.y - 118 * s + Math.sin(t * 13 + (a.w || 0)) * 22 * s };
-  return { x: sh.x + side * 22 * s + (swing || 0), y: sh.y + (D.arm[0] + D.arm[1]) * s * .97 }; // hang
+  if (a.m === 'rel') { let dx = a.x * s, dy = a.y * s; const R = (D.arm[0] + D.arm[1]) * s * .96, d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+    return { x: sh.x + dx, y: sh.y + dy }; }
+  if (a.m === 'up') { let dx = side * 108 * s, dy = -118 * s + Math.sin(t * 13 + (a.w || 0)) * 22 * s;
+    const reach = (D.arm[0] + D.arm[1]) * s * .96, d = Math.hypot(dx, dy); if (d > reach) { dx *= reach / d; dy *= reach / d; }   // never beyond reach
+    return { x: sh.x + dx, y: sh.y + dy }; }
+  { const R = (D.arm[0] + D.arm[1]) * s * .985, dx = side * 22 * s + (swing || 0);   // hang: pendulum arc, always within reach
+    return { x: sh.x + dx, y: sh.y + Math.sqrt(Math.max(0, R * R - dx * dx)) }; }
 }
 function face(c, kind, s, tt) {
   const e = 7 * s; ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = 6 * s; ctx.lineCap = 'round';
@@ -94,7 +100,9 @@ function hat(kind, c, s, col) {
 function stick(o, t) {
   const s = (o.s || 1) * .9, flip = o.flip || 1, col = o.color || INK, x = o.x, gy = o.gy;
   const legL = (D.leg[0] + D.leg[1]) * s, walk = o.walk || 0, ph = o.ph || 0, jump = o.jump || 0, crouch = o.crouch || 0;
-  const hip = { x, y: gy - legL * (.995 - .055 * walk) + Math.abs(Math.sin(ph)) * 4 * s * walk + crouch - jump };
+  // distance-locked gait: the walk cycle advances with ground covered, so a planted foot does not skate
+  const A = .30 * legL, phase = walk > 0 ? flip * x * 2 * Math.PI / (4 * A) : ph;
+  const hip = { x, y: gy - legL * (.995 - .055 * walk) - Math.abs(Math.sin(phase)) * 2 * s * walk + crouch - jump };
   const lean = o.lean || 0, cs = Math.cos(lean), sn = Math.sin(lean);
   const rot = (px, py) => ({ x: hip.x + cs * px - sn * py, y: hip.y + sn * px + cs * py });
   const neck = rot(0, -D.trunk * s), sh = rot(0, (-D.trunk + 15) * s), hc = rot((o.hdx || 0) * s, (-D.trunk - D.head - 5 + (o.hdy || 0)) * s);
@@ -102,14 +110,17 @@ function stick(o, t) {
   ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(x, gy + 4, 62 * s - jump * .25, 10 * s, 0, 0, 7); ctx.fill();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.lineWidth = 18 * s;
   [-1, 1].forEach(sd => {
-    const p = ph + (sd > 0 ? 0 : Math.PI), tuck = Math.min(jump * .9, 36 * s) * (sd > 0 ? 1 : .55);
-    const f = { x: hip.x + sd * 13 * s * (1 - walk) + Math.sin(p) * .30 * legL * walk, y: gy - Math.max(0, Math.cos(p)) * .17 * legL * walk - jump - tuck };
-    limb(ik({ x: hip.x + sd * 6 * s, y: hip.y }, f, D.leg[0] * s, D.leg[1] * s, -1));   // -1 => knee always forward
+    let f = (phase / (2 * Math.PI) + (sd > 0 ? 0 : .5)) % 1; if (f < 0) f += 1;            // 0..1 gait cycle of this leg
+    const g = f < .5 ? { x: A * (1 - 4 * f), lift: 0 }                                       // stance: foot moves back at constant speed
+      : (u => ({ x: -A + 2 * A * smooth(u), lift: Math.sin(Math.PI * u) * .17 * legL }))((f - .5) * 2);   // swing: foot arcs forward
+    const tuck = Math.min(jump * .9, 36 * s) * (sd > 0 ? 1 : .55);
+    const foot = { x: hip.x + lerp(sd * 13 * s, g.x, walk), y: gy - g.lift * walk - jump - tuck };
+    limb(ik({ x: hip.x + sd * 6 * s, y: hip.y }, foot, D.leg[0] * s, D.leg[1] * s, -1, `${o.id}:leg${sd}`, { ax: x, flip }));   // -1 => knee always forward
   });
   limb([hip, neck]);
-  const swing = Math.sin(ph) * 45 * s * walk;
-  limb(ik(sh, armTarget(o.R || { m: 'hang' }, 1, sh, s, -swing, t), D.arm[0] * s, D.arm[1] * s, 1));
-  limb(ik(sh, armTarget(o.L || { m: 'hang' }, -1, sh, s, swing, t), D.arm[0] * s, D.arm[1] * s, -1));
+  const swing = Math.cos(phase) * 45 * s * walk;
+  limb(ik(sh, armTarget(o.R || { m: 'hang' }, 1, sh, s, -swing, t), D.arm[0] * s, D.arm[1] * s, 1, `${o.id}:armR`));
+  limb(ik(sh, armTarget(o.L || { m: 'hang' }, -1, sh, s, swing, t), D.arm[0] * s, D.arm[1] * s, -1, `${o.id}:armL`));
   ctx.lineWidth = 11 * s; ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(hc.x, hc.y, D.head * s, 0, 7); ctx.fill(); ctx.stroke();
   if (o.hat) hat(o.hat, hc, s, col);
   face(hc, o.face || 'neutral', s, t);
@@ -172,17 +183,20 @@ function frame(t) {
   let hx = t < 1.4 ? lerp(-160, 420, smooth(t / 1.4)) : 420;
   if (t > 6.0) hx = lerp(420, 585, smooth((t - 6.0) / .9));
   const moving = (t < 1.4) || (t > 6.0 && t < 6.9);
+  const heroWalk = t < 5 ? (t < 1.4 ? 1 : 1 - smooth((t - 1.4) / .4)) : (smooth((t - 6.0) / .2) * (1 - smooth((t - 6.9) / .4)));
   const cheer = t > 10.6, hjump = cheer ? (t > 15.2 ? 0 : Math.max(0, Math.sin((t - 10.6) * 5.5)) * 42) : (t > 4.4 && t < 4.95 ? Math.sin((t - 4.4) / .55 * Math.PI) * 80 : 0);
   let hface = t < 3.3 ? 'sad' : t < 4.3 ? 'neutral' : t < 6.2 ? 'shock' : t < 8.0 ? 'think' : 'grin';
   const sad = 1 - smooth((t - 3.0) / .5), push = smooth((t - 6.7) / .4) * (1 - smooth((t - 10.4) / .3));
+  const shockK = smooth((t - 4.4) / .45) * (1 - smooth((t - 5.9) / .4)), cheerK = smooth((t - 10.6) / .4);
+  const preL = { m: 'mix', a: { m: 'hang' }, b: { m: 'up', w: 2 }, k: shockK };
+  const preR = { m: 'mix', a: { m: 'mix', a: { m: 'hang' }, b: { m: 'up', w: 0 }, k: shockK }, b: { m: 'abs', x: 676, y: 640 + 22 * bd }, k: push };
   const hero = {
-    x: hx, gy: GY, s: 1.25, walk: moving ? 1 : 0, ph: t * (t > 6 ? 4.8 : 8), jump: hjump, face: hface,
+    id: 'hero', x: hx, gy: GY, s: 1.25, walk: heroWalk, ph: t * (t > 6 ? 4.8 : 8), jump: hjump, face: hface,
     lean: .13 * sad + (cheer ? 0 : -.02 * push), crouch: 16 * sad, hdy: 12 * sad - 12 * smooth((t - 3.3) / .3) * (1 - smooth((t - 4.2) / .3)),
-    L: cheer ? { m: 'up', w: 1 } : { m: 'mix', a: { m: 'hang' }, b: { m: 'up', w: 2 }, k: smooth((t - 4.4) / .25) * (1 - smooth((t - 5.9) / .3)) },
-    R: cheer ? { m: 'up', w: 0 } : { m: 'mix', a: { m: 'mix', a: { m: 'hang' }, b: { m: 'up', w: 0 }, k: smooth((t - 4.4) / .25) * (1 - smooth((t - 5.9) / .3)) },
-      b: { m: 'abs', x: 676, y: 640 + 22 * bd }, k: push },
+    L: { m: 'mix', a: preL, b: { m: 'up', w: 1 }, k: cheerK },
+    R: { m: 'mix', a: preR, b: { m: 'up', w: 0 }, k: cheerK },
   };
-  if (t > 15.6) hero.R = { m: 'rel', x: 70, y: -160 };
+  if (t > 15.6) hero.R = { m: 'mix', a: hero.R, b: { m: 'rel', x: 70, y: -160 }, k: smooth((t - 15.6) / .3) };
   list.push({ gy: GY + .5, draw: () => stick(hero, t) });
   let heroHead = null;
   crowd.forEach(c => {
@@ -191,9 +205,9 @@ function frame(t) {
     const sx = c.fromLeft ? -140 : 1220, px = arriving ? lerp(sx, c.x, kk) : c.x;
     const cheering = !arriving && t > c.ta + .3, flip = c.fromLeft ? 1 : -1;
     const dir = (px < 540 ? 1 : -1);
-    list.push({ gy: c.gy, draw: () => stick({ x: px, gy: c.gy, s: c.s, color: c.color, hat: c.hat, flip: arriving ? flip : dir, walk: arriving ? 1 : 0, ph: t * 8 + c.i,
+    list.push({ gy: c.gy, draw: () => stick({ id: 'c' + c.i, x: px, gy: c.gy, s: c.s, color: c.color, hat: c.hat, flip: arriving ? flip : dir, walk: arriving ? 1 : 1 - smooth((t - c.ta) / .45), ph: t * 8 + c.i,
       face: 'grin', jump: cheering && t > 11 ? Math.max(0, Math.sin(t * (5 + c.i % 3) + c.i)) * 26 : 0,
-      L: cheering ? { m: 'up', w: c.i } : { m: 'hang' }, R: cheering ? { m: 'up', w: c.i + 2 } : { m: 'hang' } }, t) });
+      L: { m: 'mix', a: { m: 'hang' }, b: { m: 'up', w: c.i }, k: smooth((t - c.ta - .1) / .45) }, R: { m: 'mix', a: { m: 'hang' }, b: { m: 'up', w: c.i + 2 }, k: smooth((t - c.ta - .1) / .45) } }, t) });
   });
   // floating likes & hearts (behind the crowd, kept to the sides)
   if (t > 11.2) for (let i = 0; i < 14; i++) {

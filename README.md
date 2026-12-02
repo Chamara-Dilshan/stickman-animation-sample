@@ -17,4 +17,5 @@ swappable face expressions, stroke-reveal arrow, captions timed to a script.
 - `docs/TECHNIQUES.md` - how everything works, bugs we hit and fixes, ideas for the next version
 - `lib/stickman-rig.js` - reusable rig/IK/faces/hats/icons (see `examples/minimal.html`)
 - `tools/render-video.js` - render any `renderAt(t)` page to MP4; `tools/make_audio.py` - sound by code
-- Latest ad: `ad/stick-follow-ad-1x1-v3.mp4`
+- Latest ad: `ad/stick-follow-ad-1x1-v4.mp4`
+- `tools/test-rig.js` - automated rig test; run it after any animation change

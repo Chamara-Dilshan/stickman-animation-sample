@@ -64,7 +64,23 @@ Grabs `canvas.toDataURL()` per frame (exact pixels, no layout scaling), then FFm
 (`libx264 yuv420p crf17 +faststart` + AAC). Use `yuv420p` or phones/Facebook may not play it.
 Vertical/square: change the canvas size (or add a `?reel` query like `index.html` does) and re-render.
 
-## 10. Known weaknesses of the current ad (v3) / ideas for v4
+## 9b. Automated rig test (`tools/test-rig.js`)  <- run this after every animation change
+`node tools/test-rig.js ad/index.html` runs every frame headlessly (the rig logs each IK call when
+`window.__ik` is an array) and reports:
+- **Unreachable targets**: limb stretched straight, hand/foot misses its target (fail if > 12 px).
+- **Joint pops**: an elbow/knee jumping > 70 px in one frame (instant pose switches).
+- **Foot skating**: a grounded foot sliding sideways.
+Exit code 1 on failure, so it can gate a render. Findings that came from this test (not visible by eye):
+| Finding | Fix |
+|---|---|
+| Waving/cheering arms 6-9 px past reach (arms went dead straight) | clamp `up`/`rel` targets to 96% of reach; hang uses a pendulum arc |
+| 40 elbow pops of 100-177 px when characters switched hang -> cheer | never switch modes; always `mix` with a 0.4 s smoothstep |
+| Feet skated because gait ran on a clock | **distance-locked gait**: phase = distance travelled / (4A); stance foot moves back at constant speed |
+| Pop when a walk starts/stops | fade `walk` weight in/out (0.2-0.45 s) instead of a 0/1 flag |
+| Test itself over-reported skating for mirrored actors | measure foot position in world space (mirror about actor x) |
+Remaining known: hand up to 3 px short of the button for ~8 frames; small stop-shuffles <= 7 px/frame.
+
+## 10. Known weaknesses of the current ad (v4) / ideas for v4
 - All stickmen share one body and gait; vary height, stroke width, walk speed, dance moves.
 - No squash-and-stretch, no anticipation before jumps, no follow-through on arms.
 - Crowd dancing is a simple jump + wave; add 3-4 distinct dance loops.
@@ -80,6 +96,7 @@ Vertical/square: change the canvas size (or add a `?reel` query like `index.html
 | `lib/stickman-rig.js` | reusable rig, IK, faces, hats, icons, reveal |
 | `examples/minimal.html` | smallest use of the library |
 | `ad/index.html` | 20 s Facebook ad, full scene code |
-| `ad/*.mp4` | rendered videos (v1-v3) |
+| `ad/*.mp4` | rendered videos (v1-v4; v4 is the tested one) |
 | `tools/render-video.js`, `tools/make_audio.py` | video + audio generation |
+| `tools/test-rig.js` | automated per-frame rig test (reach, pops, skating) |
 | `index.html`, `videos/` | first sample (16:9 and `?reel` vertical) |
