@@ -1,0 +1,85 @@
+# Stickman animation techniques (code-drawn video)
+
+Everything here is plain HTML canvas + JavaScript, rendered to MP4 with Playwright + FFmpeg.
+No AI video model is used. Reusable code: `lib/stickman-rig.js`. Full worked example: `ad/index.html`.
+
+## 1. Pure-function animation: `renderAt(t)`
+Every frame is a pure function of time `t` (seconds). No state is carried between frames, so you can
+scrub, loop, and render any frame in any order. Expose `window.renderAt = s => frame(s)`.
+All randomness uses a deterministic hash (`rnd(i)`) so confetti/crowds are identical every render.
+
+## 2. Keyframes with smoothstep easing
+```js
+const smooth = x => x*x*(3-2*x);
+function track(keys, t){ /* keys: [[time,value],...] -> eased value */ }
+```
+Animate any number (x position, lean, alpha, wave amount) with a list of `[time, value]` pairs.
+Use `easeOutBack` for pop-ins (buttons, captions) and `easeOutBounce` for things that drop and land.
+
+## 3. Two-bone IK for arms and legs (`ik()`)
+Give the hand/foot a target point; IK finds the elbow/knee. Rig proportions (neutral model):
+head r=60, trunk 130, arms 86+84, legs 80+80, stroke 18 (head outline 11). Scale the WHOLE actor
+uniformly (`s`), never single bones.
+Arm modes in `stick()`: `hang`, `up` (cheer V), `abs` (world target, e.g. press a button),
+`rel` (relative to shoulder), `mix` (blend two modes by `k` = smooth transitions).
+
+### Bugs we hit (learn from these)
+| Symptom | Cause | Fix |
+|---|---|---|
+| Legs look twisted/crossed | IK `side` flag differed per leg, so one knee bent back, one forward | pass the same side for both legs (`-1` = knees forward) |
+| Both arms swing the same way when walking | swing term had the same sign on both arms | arm x = `side*22*s + swing`, with opposite `swing` per arm |
+| Feet float / slide while walking | stride target farther than the leg can reach (IK clamps) | stride <= ~0.30 x leg length and hip lowered ~5% while walking |
+| Hand stops short of the button | target beyond reach | place the actor so `distance(shoulder, target) < arm length`, or move the prop |
+| Cap line cuts through eyes | hat dome bottom edge drawn at eye level | draw the dome ABOVE the eye line (centre y -34s) |
+| Crowd faces cut off | targets near screen edge | clamp crowd x to a safe area |
+| Likes/hearts cover faces | particles drawn after characters | draw particles BEFORE characters, keep them to the sides |
+
+## 4. Expressions and props as swappable "sprites"
+`face(c, kind)` draws neutral / sad (brows + tear) / shock / grin / think. Switch by time:
+`const kind = t<3.3 ? 'sad' : t<4.3 ? 'neutral' : 'shock'`. `hat()` adds cap / party / antenna.
+
+## 5. Stroke reveal (the "being drawn" effect)
+`revealed(points, progress)` returns the first `progress` fraction of a polyline by length.
+Used for underlines, arrows, curves. Animate `progress` 0 -> 1 with a keyframe.
+
+## 6. Squash-free polish that sells it
+- Camera shake on impact: `amp * exp(-(t-t0)*7) * sin(t*60)`.
+- Stage zoom-out for a final call-to-action: scale the world about a ground anchor.
+- Sunburst background (rotating wedges), colour shift dull -> warm when the mood turns.
+- Counter that rolls up with smoothstep; pulse the number on each change.
+- Deterministic confetti (fall speed + sway) and radial confetti burst for milestones.
+
+## 7. Captions that feel narrated
+Word-by-word reveal over the first half of each caption's window, pop-in with `easeOutBack`,
+highlight keywords in yellow, auto-shrink text to fit the width.
+
+## 8. Sound by code (`tools/make_audio.py`, numpy)
+Square/triangle/sine oscillators with envelopes, frequency sweeps (kick, thud, wah), filtered noise
+(whoosh, confetti), a 120 bpm bass + drum + arpeggio bed that changes mood with the story.
+Event times are hard-coded to match the animation, so keep them in one table when you edit.
+
+## 9. Render pipeline (`tools/render-video.js`)
+`node tools/render-video.js page.html out.mp4 20 30 audio.wav`
+Grabs `canvas.toDataURL()` per frame (exact pixels, no layout scaling), then FFmpeg
+(`libx264 yuv420p crf17 +faststart` + AAC). Use `yuv420p` or phones/Facebook may not play it.
+Vertical/square: change the canvas size (or add a `?reel` query like `index.html` does) and re-render.
+
+## 10. Known weaknesses of the current ad (v3) / ideas for v4
+- All stickmen share one body and gait; vary height, stroke width, walk speed, dance moves.
+- No squash-and-stretch, no anticipation before jumps, no follow-through on arms.
+- Crowd dancing is a simple jump + wave; add 3-4 distinct dance loops.
+- Elbows/knees are not constrained to a joint range, so rare odd poses are possible.
+- Placeholder page name ("Stick's Page"); needs real branding, logo and tagline.
+- Sound is basic chiptune; a recorded voice-over would add most quality.
+- Only 1:1 rendered so far; add 9:16 (Reels) and 16:9.
+- Not every frame was reviewed by eye; watch the full video and note timestamps of any odd pose.
+
+## Where things are
+| Path | What |
+|---|---|
+| `lib/stickman-rig.js` | reusable rig, IK, faces, hats, icons, reveal |
+| `examples/minimal.html` | smallest use of the library |
+| `ad/index.html` | 20 s Facebook ad, full scene code |
+| `ad/*.mp4` | rendered videos (v1-v3) |
+| `tools/render-video.js`, `tools/make_audio.py` | video + audio generation |
+| `index.html`, `videos/` | first sample (16:9 and `?reel` vertical) |

@@ -12,3 +12,9 @@ swappable face expressions, stroke-reveal arrow, captions timed to a script.
 - `ad/stick-follow-ad-1x1.mp4` - 1080x1080 "Follow my page" ad
 - `ad/index.html` - the live, scrubbable animation source
 - `ad/make_audio.py` - generates the music bed + sound effects (numpy)
+
+## Reusing the techniques
+- `docs/TECHNIQUES.md` - how everything works, bugs we hit and fixes, ideas for the next version
+- `lib/stickman-rig.js` - reusable rig/IK/faces/hats/icons (see `examples/minimal.html`)
+- `tools/render-video.js` - render any `renderAt(t)` page to MP4; `tools/make_audio.py` - sound by code
+- Latest ad: `ad/stick-follow-ad-1x1-v3.mp4`

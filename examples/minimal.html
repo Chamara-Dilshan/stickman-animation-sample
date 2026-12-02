@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Minimal stickman</title>
+<body style="margin:0;background:#222"><canvas id="c" width="720" height="480" style="width:100%"></canvas>
+<script src="../lib/stickman-rig.js"></script>
+<script>
+// cv/ctx come from the lib; resize the canvas for this example
+cv.width = 720; cv.height = 480;
+function frame(t) {
+  ctx.fillStyle = '#ebe7e1'; ctx.fillRect(0, 0, 720, 480);
+  ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(0, 380, 720, 100);
+  const walking = t < 3, x = walking ? lerp(-80, 360, smooth(t / 3)) : 360;
+  stick({
+    x, gy: 420, s: 1, walk: walking ? 1 : 0, ph: t * 8,
+    face: t < 3 ? 'neutral' : t < 5 ? 'grin' : 'shock',
+    jump: t > 5 ? Math.max(0, Math.sin((t - 5) * 6)) * 50 : 0,
+    L: t > 3 ? { m: 'up', w: 1 } : { m: 'hang' },          // modes: hang | up | abs | rel | mix
+    R: t > 3 ? { m: 'up', w: 0 } : { m: 'hang' },
+    hat: 'party', color: '#1d7bf2',
+  }, t);
+}
+window.renderAt = s => frame(s);
+let t0 = performance.now(); (function loop(n) { frame(((n - t0) / 1000) % 8); requestAnimationFrame(loop); })(t0);
+</script>
