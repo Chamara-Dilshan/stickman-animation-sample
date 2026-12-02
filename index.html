@@ -72,6 +72,9 @@ const CAPS = [
 
 // ---------- 5. Drawing ----------
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const REEL = /reel/.test(location.search);          // ?reel => vertical 9:16 with a follow camera
+cv.width = REEL ? 720 : 960; cv.height = REEL ? 1280 : 540;
+const CAM = [[0, 100], [3, 330], [6, 330], [7.5, 570], [10, 570]];
 const INK = '#1e1c1a', RED = '#d7372c';
 
 function limb(pts) {
@@ -114,10 +117,14 @@ function revealed(points, progress) {
 }
 
 function frame(t) {
-  ctx.clearRect(0, 0, 960, 540);
-  ctx.fillStyle = '#ebe7e1'; ctx.fillRect(0, 0, 960, 540);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#ebe7e1'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.save();
+  if (REEL) { ctx.translate(360, 960); ctx.scale(720 / 640, 720 / 640); ctx.translate(-track(CAM, t), -GROUND); }
   // ground
-  ctx.strokeStyle = '#858079'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(40, GROUND); ctx.lineTo(920, GROUND); ctx.stroke();
+  ctx.strokeStyle = '#858079'; ctx.lineWidth = 3; ctx.beginPath();
+  if (REEL) { const c = track(CAM, t); ctx.moveTo(c - 400, GROUND); ctx.lineTo(c + 400, GROUND); } else { ctx.moveTo(40, GROUND); ctx.lineTo(920, GROUND); }
+  ctx.stroke();
 
   const x = track(K.x, t), walk = track(K.walk, t), lean = track(K.lean, t);
   const jump = Math.sin(track(K.jump, t) * Math.PI) * 70 * (t > 7.2 && t < 7.8 ? 1 : 0);
@@ -171,18 +178,20 @@ function frame(t) {
     limb(revealed(pts, ap));
     if (ap > 0.95) { ctx.beginPath(); ctx.moveTo(790, 318); ctx.lineTo(810, 330); ctx.lineTo(788, 342); ctx.stroke(); }
     ctx.fillStyle = RED; ctx.font = 'bold 36px Caveat, cursive, sans-serif';
-    ctx.globalAlpha = Math.min(1, Math.max(0, (ap - 0.6) / 0.4)); ctx.fillText('a mystery!', 720, 380); ctx.globalAlpha = 1;
+    ctx.globalAlpha = Math.min(1, Math.max(0, (ap - 0.6) / 0.4)); ctx.fillText('a mystery!', 680, 380); ctx.globalAlpha = 1;
   }
 
-  // Caption (timed to script)
+  ctx.restore();
+  // Caption (timed to script, screen space)
   const cap = CAPS.find(c => t >= c[0] && t < c[1]);
   if (cap) {
     const enter = Math.min(1, (t - cap[0]) / 0.16), ease = 1 - (1 - enter) ** 3;
     ctx.save(); ctx.globalAlpha = enter; ctx.translate(0, 12 * (1 - ease));
-    ctx.font = '600 30px system-ui,sans-serif'; ctx.textAlign = 'center';
-    const w = ctx.measureText(cap[2]).width + 36;
-    ctx.fillStyle = 'rgba(30,28,26,.85)'; ctx.fillRect(480 - w / 2, 478, w, 46);
-    ctx.fillStyle = '#fff'; ctx.fillText(cap[2], 480, 511); ctx.restore();
+    const fs = REEL ? 40 : 30, cx = cv.width / 2, y0 = REEL ? 1090 : 478, bh = fs * 1.55;
+    ctx.font = `600 ${fs}px system-ui,sans-serif`; ctx.textAlign = 'center';
+    const w = Math.min(cv.width - 40, ctx.measureText(cap[2]).width + 36);
+    ctx.fillStyle = 'rgba(30,28,26,.85)'; ctx.fillRect(cx - w / 2, y0, w, bh);
+    ctx.fillStyle = '#fff'; ctx.fillText(cap[2], cx, y0 + bh * 0.68, w - 20); ctx.restore();
   }
 }
 
