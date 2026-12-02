@@ -67,7 +67,7 @@ function armTarget(a, side, sh, s, swing, t) {
   if (a.m === 'abs') return { x: a.x, y: a.y };
   if (a.m === 'rel') return { x: sh.x + a.x * s, y: sh.y + a.y * s };
   if (a.m === 'up') return { x: sh.x + side * 108 * s, y: sh.y - 118 * s + Math.sin(t * 13 + (a.w || 0)) * 22 * s };
-  return { x: sh.x + side * 34 * s + (swing || 0) * side * -1 * 0 + swing * (side > 0 ? 1 : -1), y: sh.y + (D.arm[0] + D.arm[1]) * s * .92 }; // hang
+  return { x: sh.x + side * 22 * s + (swing || 0), y: sh.y + (D.arm[0] + D.arm[1]) * s * .97 }; // hang
 }
 function face(c, kind, s, tt) {
   const e = 7 * s; ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = 6 * s; ctx.lineCap = 'round';
@@ -94,7 +94,7 @@ function hat(kind, c, s, col) {
 function stick(o, t) {
   const s = (o.s || 1) * .9, flip = o.flip || 1, col = o.color || INK, x = o.x, gy = o.gy;
   const legL = (D.leg[0] + D.leg[1]) * s, walk = o.walk || 0, ph = o.ph || 0, jump = o.jump || 0, crouch = o.crouch || 0;
-  const hip = { x, y: gy - legL * .97 + Math.abs(Math.sin(ph)) * 6 * s * walk + crouch - jump };
+  const hip = { x, y: gy - legL * (.995 - .055 * walk) + Math.abs(Math.sin(ph)) * 4 * s * walk + crouch - jump };
   const lean = o.lean || 0, cs = Math.cos(lean), sn = Math.sin(lean);
   const rot = (px, py) => ({ x: hip.x + cs * px - sn * py, y: hip.y + sn * px + cs * py });
   const neck = rot(0, -D.trunk * s), sh = rot(0, (-D.trunk + 15) * s), hc = rot((o.hdx || 0) * s, (-D.trunk - D.head - 5 + (o.hdy || 0)) * s);
@@ -102,9 +102,9 @@ function stick(o, t) {
   ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(x, gy + 4, 62 * s - jump * .25, 10 * s, 0, 0, 7); ctx.fill();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.lineWidth = 18 * s;
   [-1, 1].forEach(sd => {
-    const p = ph + (sd > 0 ? 0 : Math.PI), tuck = jump > 1 ? 40 * s : 0;
-    const f = { x: hip.x + sd * 18 * s * (1 - walk) + Math.sin(p) * 55 * s * walk, y: gy - Math.max(0, Math.cos(p)) * 28 * s * walk - tuck * (1 + .5 * sd) };
-    limb(ik({ x: hip.x + sd * 6 * s, y: hip.y }, f, D.leg[0] * s, D.leg[1] * s, sd));
+    const p = ph + (sd > 0 ? 0 : Math.PI), tuck = Math.min(jump * .9, 36 * s) * (sd > 0 ? 1 : .55);
+    const f = { x: hip.x + sd * 13 * s * (1 - walk) + Math.sin(p) * .30 * legL * walk, y: gy - Math.max(0, Math.cos(p)) * .17 * legL * walk - jump - tuck };
+    limb(ik({ x: hip.x + sd * 6 * s, y: hip.y }, f, D.leg[0] * s, D.leg[1] * s, -1));   // -1 => knee always forward
   });
   limb([hip, neck]);
   const swing = Math.sin(ph) * 45 * s * walk;
@@ -170,17 +170,17 @@ function frame(t) {
   const list = [];
   // hero state
   let hx = t < 1.4 ? lerp(-160, 420, smooth(t / 1.4)) : 420;
-  if (t > 6.0) hx = lerp(420, 540, smooth((t - 6.0) / .9));
+  if (t > 6.0) hx = lerp(420, 585, smooth((t - 6.0) / .9));
   const moving = (t < 1.4) || (t > 6.0 && t < 6.9);
   const cheer = t > 10.6, hjump = cheer ? (t > 15.2 ? 0 : Math.max(0, Math.sin((t - 10.6) * 5.5)) * 42) : (t > 4.4 && t < 4.95 ? Math.sin((t - 4.4) / .55 * Math.PI) * 80 : 0);
   let hface = t < 3.3 ? 'sad' : t < 4.3 ? 'neutral' : t < 6.2 ? 'shock' : t < 8.0 ? 'think' : 'grin';
   const sad = 1 - smooth((t - 3.0) / .5), push = smooth((t - 6.7) / .4) * (1 - smooth((t - 10.4) / .3));
   const hero = {
-    x: hx, gy: GY, s: 1.25, walk: moving ? 1 : 0, ph: t * 8, jump: hjump, face: hface,
+    x: hx, gy: GY, s: 1.25, walk: moving ? 1 : 0, ph: t * (t > 6 ? 4.8 : 8), jump: hjump, face: hface,
     lean: .13 * sad + (cheer ? 0 : -.02 * push), crouch: 16 * sad, hdy: 12 * sad - 12 * smooth((t - 3.3) / .3) * (1 - smooth((t - 4.2) / .3)),
     L: cheer ? { m: 'up', w: 1 } : { m: 'mix', a: { m: 'hang' }, b: { m: 'up', w: 2 }, k: smooth((t - 4.4) / .25) * (1 - smooth((t - 5.9) / .3)) },
     R: cheer ? { m: 'up', w: 0 } : { m: 'mix', a: { m: 'mix', a: { m: 'hang' }, b: { m: 'up', w: 0 }, k: smooth((t - 4.4) / .25) * (1 - smooth((t - 5.9) / .3)) },
-      b: { m: 'abs', x: 690, y: 632 + 16 * bd }, k: push },
+      b: { m: 'abs', x: 676, y: 640 + 22 * bd }, k: push },
   };
   if (t > 15.6) hero.R = { m: 'rel', x: 70, y: -160 };
   list.push({ gy: GY + .5, draw: () => stick(hero, t) });
