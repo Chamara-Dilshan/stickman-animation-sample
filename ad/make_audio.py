@@ -59,6 +59,9 @@ add(12.5, noise(.5)*np.linspace(1,0,int(.5*SR)), .3)   # confetti pop
 add(12.5, sweep(300,900,.25), .25)
 for k,m in enumerate([60,64,67,72,76,79]): add(15.5+k*.05, sq(note(m),.9,.3), .09)  # CTA chord sparkle
 add(15.5, kick(), .9)
+for k,m in enumerate([67,72,76,79,84]): add(13.96+k*.07, sq(note(m),.5,.25), .2)
+add(13.96, noise(.6)*np.linspace(1,0,int(.6*SR)), .35)
+add(13.96, kick(), .9)
 out=out/np.max(np.abs(out))*.85
 out[-int(.6*SR):]*=np.linspace(1,0,int(.6*SR))
 with wave.open('ad.wav','w') as w:
