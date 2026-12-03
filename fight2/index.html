@@ -7,7 +7,7 @@
 <script src="../lib/stickman-rig.js"></script><script src="../lib/stickman-pose.js"></script>
 <script>
 /* ===== setup ===== */
-const W = 1280, H = 720, GY = 560, SC = 1.3, DUR = 25.5, PI = Math.PI;
+const W = 1280, H = 720, GY = 560, SC = 1.3, DUR = 24.2, PI = Math.PI;
 const track = (k, t) => { if (t <= k[0][0]) return k[0][1]; const l = k[k.length - 1]; if (t >= l[0]) return l[1];
   const i = k.findIndex(q => q[0] > t), a = k[i - 1], b = k[i]; return lerp(a[1], b[1], smooth((t - a[0]) / (b[0] - a[0]))); };
 const STYLE = {
@@ -38,9 +38,9 @@ const BK = [
   { t: 6.1, ...BG, hx: 440, h: .9, bob: 0 },
   { t: 6.6, hx: 450 },
   { t: 7.0, hx: 452, h: .78, lean: .0, bend: 10, R: [50, -40], L: [60, -20], FF: [.26, 0], FB: [-.3, 0], f: 'shock', e: 's' },                  // sees Red coming
-  { t: 7.25, hx: 478, h: .55, lean: .55, bend: 70, R: [50, 70], L: [40, 80], FF: [.26, 0], FB: [-.35, 0], f: 'ouch', e: 'o' },             // caught in the bear hug (bent over)
-  { t: 7.7, hx: 505, h: .55 , lean: .6, e: 'l' },
-  { t: 7.95, hx: 560, h: .8, air: 40, lean: -.3, rot: -.9, R: [-20, -90], L: [-40, -60], FF: [.2, .5], FB: [-.2, .5], f: 'shock', e: 'o' },     // lifted
+  { t: 7.25, hx: 535, h: .6, lean: .25, bend: 36, R: [50, 70], L: [40, 80], FF: [.26, 0], FB: [-.35, 0], f: 'ouch', e: 'o' },             // caught in the bear hug (bent over)
+  { t: 7.7, hx: 562, h: .6, lean: .28, e: 'l' },
+  { t: 7.95, hx: 592, h: .8, air: 40, lean: -.3, rot: -.9, R: [-20, -90], L: [-40, -60], FF: [.2, .5], FB: [-.2, .5], f: 'shock', e: 'o' },     // lifted
   { t: 8.35, hx: 800, air: 300, rot: -2 * PI * 1.0, h: .9, R: [-30, -50], L: [-50, -30], FF: [.4, .7], FB: [-.3, .8], e: 's' },              // thrown, tumbling
   { t: 8.85, hx: 1000, air: 0, h: .3, rot: -PI / 2 - 2 * PI, lean: 0, bend: 0, R: [10, 120], L: [-30, -95], FF: [0, 0], FB: [.22, .55], f: 'ko', e: 'i' },   // lands on his back
   { t: 9.4, hx: 1062, h: .3, e: 'o' },
@@ -66,7 +66,7 @@ const BK = [
   { t: 12.3, hx: 826, L: [168, -10], lean: .14, shx: 26, e: 'b' },                     // cross
   { t: 12.44, L: [52, -40], lean: .05, shx: 0, e: 's' },
   { t: 12.56, lean: -.04, FF: [.3, .12], e: 's' },
-  { t: 12.7, hx: 888, h: .82, lean: -.18, FF: [.98, .5], FB: [-.3, 0], R: [60, -50], L: [30, -50], e: 'b' },   // high kick
+  { t: 12.7, hx: 888, h: .82, lean: -.18, FF: [.92, .85], FB: [-.3, 0], R: [60, -50], L: [30, -50], e: 'b' },   // high kick
   { t: 12.95, hx: 830, h: .84, lean: .0, FF: [.5, .2], e: 's', f: 'shock' },
   // Red grabs him: head-lock and two knees
   { t: 13.2, hx: 880, h: .6, lean: .55, bend: 70, R: [60, 60], L: [40, 70], FF: [.3, 0], FB: [-.35, 0], f: 'ouch', e: 'o' },
@@ -77,14 +77,14 @@ const BK = [
   { t: 14.95, hx: 590, e: 'o' },
   // picks up the staff
   { t: 15.2, hx: 585, rot: -.6, h: .42, lean: .3, R: [60, 100], L: [30, 110], FF: [.3, 0], FB: [-.3, 0], f: 'grin', e: 's' },
-  { t: 15.5, hx: 585, rot: 0, h: .86, lean: .08, bend: 8, R: [85, -62], L: [42, -62], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 'o' },
-  { t: 15.9, hx: 590, bob: 0, R: [85, -62], L: [42, -62], e: 's' },
-  { t: 16.1, hx: 600, h: .8, lean: .02, R: [85, -62], L: [42, -62], e: 's' },         // parry with the staff
+  { t: 15.5, hx: 572, rot: 0, h: .86, lean: .08, bend: 8, R: [80, -22], L: [40, -14], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 'o' },
+  { t: 15.9, hx: 574, bob: 0, R: [80, -22], L: [40, -14], e: 's' },
+  { t: 16.1, hx: 578, h: .8, lean: .02, R: [80, -22], L: [40, -14], e: 's' },         // parry with the staff
   { t: 16.45, hx: 610, h: .44, lean: .55, bend: 40, R: [92, 118], L: [52, 108], FF: [.96, 0], FB: [-.5, 0], f: 'grin', e: 'o' },   // low staff sweep
   { t: 16.75, hx: 560, h: .86, lean: -.1, bend: 0, R: [60, -40], L: [40, -50], FF: [.3, .3], FB: [-.2, .4], air: 50, e: 's' },      // hops back
   { t: 17.0, hx: 440, h: .5, lean: .5, bend: 30, air: 0, R: [-30, 40], L: [30, -40], FF: [.34, 0], FB: [-.55, 0], f: 'neutral', e: 'i' },   // coils
   { t: 17.6, hx: 440, e: 'l' },
-  { t: 17.8, hx: 720, h: .62, air: 60, lean: 1.1, bend: 20, R: [172, -10], L: [100, 20], FF: [.3, .3], FB: [-.9, .4], shx: 18, f: 'grin', e: 'b' },   // lunge: staff thrust
+  { t: 17.8, hx: 685, h: .62, air: 60, lean: 1.1, bend: 20, R: [172, -10], L: [100, 20], FF: [.3, .3], FB: [-.9, .4], shx: 18, f: 'grin', e: 'b' },   // lunge: staff thrust
   { t: 18.5, shx: 0, hx: 770, air: 0, h: .86, lean: -.05, bend: 0, R: [92, -155], L: [60, -150], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 's' },   // victory
   { t: 19.2, bob: 0, e: 's' },
 ];
@@ -110,7 +110,7 @@ const RK = [
   { t: 6.55, h: .42, rot: -.5, lean: .2, bend: 30, R: [60, 100], L: [30, 110], FF: [.3, 0], FB: [-.3, 0], f: 'neutral', hx: 300, e: 's' },      // sits up
   { t: 6.95, h: .8, rot: 0, lean: .35, bend: 60, R: [60, 20], L: [40, 30], hx: 330, f: 'grin', e: 's' },                                    // up and ready to charge
   { t: 7.1, hx: 380, h: .62, lean: .6, bend: 84, R: [70, 60], L: [60, 70], FF: [.4, 0], FB: [-.6, 0], e: 'i' },                               // bear-hug charge
-  { t: 7.25, hx: 462, h: .6, lean: .8, bend: 92, R: [-70, 50], L: [-50, 60], e: 'o' },
+  { t: 7.25, hx: 462, h: .62, lean: .55, bend: 62, R: [-70, 50], L: [-50, 60], e: 'o' },
   { t: 7.7, hx: 490, h: .6, e: 'l' },
   { t: 7.95, hx: 520, h: .96, lean: -.2, bend: -10, R: [50, -120], L: [50, -110], FF: [.2, 0], FB: [-.3, 0], f: 'grin', e: 'o' },            // heaves him up and throws
   { t: 8.4, hx: 560, h: .86, lean: .25, bend: 10, R: [90, -50], L: [60, -40], f: 'grin', e: 's' },
@@ -129,17 +129,17 @@ const RK = [
   { t: 12.3, hx: 1010, lean: -.2, bend: 8, f: 'ouch', e: 'o' },                                                      // cross lands
   { t: 12.7, hx: 1085, h: .78, lean: -.42, bend: -6, R: [-20, 40], L: [-10, 30], f: 'ouch', e: 'o' },                // high kick sends him back
   { t: 13.0, hx: 1085, h: .76, lean: .1, bend: 30, R: [60, 0], L: [40, 10], f: 'grin', e: 's' },
-  { t: 13.2, hx: 958, h: .62, lean: .55, bend: 72, R: [78, 14], L: [70, 24], FF: [.3, 0], FB: [-.4, 0], f: 'grin', e: 'o' },   // lunges and grabs
-  { t: 13.52, hx: 960, FF: [.55, .62], e: 'o' },                                                                      // knee 1
+  { t: 13.2, hx: 985, h: .62, lean: .55, bend: 72, R: [78, 14], L: [70, 24], FF: [.3, 0], FB: [-.4, 0], f: 'grin', e: 'o' },   // lunges and grabs
+  { t: 13.52, hx: 987, FF: [.55, .62], e: 'o' },                                                                      // knee 1
   { t: 13.68, FF: [.3, 0], e: 's' },
   { t: 13.85, FF: [.55, .62], e: 'o' },                                                                               // knee 2
-  { t: 14.05, hx: 940, h: .9, lean: -.2, bend: -8, R: [80, -50], L: [70, -60], FF: [.28, 0], FB: [-.3, 0], e: 'o' },    // throws him
+  { t: 14.05, hx: 975, h: .9, lean: -.2, bend: -8, R: [80, -50], L: [70, -60], FF: [.28, 0], FB: [-.3, 0], e: 'o' },    // throws him
   { t: 14.4, hx: 930, h: .84, lean: .28, bend: 40, R: [60, 0], L: [40, 10], bob: 0, f: 'grin', e: 's' },
   { t: 14.6, hx: 930, fw: 0, walk: 1, am: .5, R: [60, 0], L: [40, 10], e: 's' },
   { t: 15.45, hx: 820, walk: 1, e: 'l' },
-  { t: 15.6, hx: 815, walk: 0, fw: 1, am: 1, h: .8, lean: .12, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], f: 'grin', e: 's' },
-  { t: 15.9, hx: 815, h: .76, lean: -.05, R: [-30, -50], L: [48, -34], bend: 20, e: 's' },
-  { t: 16.1, hx: 880, h: .72, lean: .3, bend: 50, R: [174, -10], L: [30, -30], FF: [.5, 0], FB: [-.45, 0], shx: 22, e: 'b' },        // straight punch into the staff
+  { t: 15.6, hx: 860, walk: 0, fw: 1, am: 1, h: .8, lean: .12, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], f: 'grin', e: 's' },
+  { t: 15.9, hx: 862, h: .76, lean: -.05, R: [-30, -50], L: [48, -34], bend: 20, e: 's' },
+  { t: 16.1, hx: 890, h: .74, lean: .12, bend: 34, R: [174, -10], L: [30, -30], FF: [.5, 0], FB: [-.45, 0], shx: 22, e: 'b' },        // straight punch into the staff
   { t: 16.3, hx: 830, h: .74, shx: 0, e: 's' },
   { t: 16.45, hx: 828, e: 'l' },
   { t: 16.62, hx: 890, air: 70, rot: -.55, h: .8, lean: 0, bend: 0, R: [-40, -40], L: [-30, -20], FF: [.2, .4], FB: [-.2, .3], f: 'ouch', e: 'o' },   // legs swept
@@ -168,7 +168,7 @@ const CONTACTS = [
   { t: 17.8, att: 'blue', def: 'red', limb: 'armR', res: 'hit', dmg: 45, hs: 1.0, w: 'K.O.!!', ko: true },
 ].sort((a, b) => a.t - b.t);
 /* v6: anticipation holds. The references pause (24-32% near-still frames) before bursts; animation time freezes for hs seconds at t. */
-const PAUSES = [[2.8, .2], [3.85, .2], [7.0, .2], [7.95, .15], [10.12, .25], [11.92, .15], [12.56, .12], [13.0, .15], [15.9, .2], [17.6, .3], [17.78, .1], [18.7, .4]].map(([t, hs]) => ({ t, hs, pause: true }));
+const PAUSES = [[2.8, .2], [3.85, .2], [7.0, .2], [7.95, .15], [10.12, .25], [11.92, .15], [12.56, .12], [13.0, .15], [15.9, .2], [17.6, .3], [17.78, .1], [18.7, .1]].map(([t, hs]) => ({ t, hs, pause: true }));
 const STALLS = [...CONTACTS, ...PAUSES].sort((a, b) => a.t - b.t);
 let acc = 0; STALLS.forEach(c => { c.c = c.t; c.rc = c.t + acc; acc += c.hs; });
 const animTime = t => { let a = t; STALLS.forEach(c => { a -= Math.min(Math.max(t - c.rc, 0), c.hs); }); return a; };
@@ -236,10 +236,10 @@ function frame(t) {
   ['blue', 'red'].forEach(w => { const o = optsOf(w, at), p = optsOf(w, at - .06), sp = Math.abs(o.x - p.x) / .06; if (sp < 900) return;
     const ik0 = window.__ik; window.__ik = null; for (let k = 1; k <= 2; k++) { ctx.globalAlpha = .22 / k; stick(optsOf(w, at - k * .05), t); } ctx.globalAlpha = 1; window.__ik = ik0; });
   const B = optsOf('blue', at, t), R = optsOf('red', at, t); last = { at };
-  last.blue = stick(B, t); last.red = stick(R, t);
+  if (at > 6.7 && at < 8.05) { last.red = stick(R, t); last.blue = stick(B, t); } else { last.blue = stick(B, t); last.red = stick(R, t); }   // in the bear hug the hugged fighter is drawn on top so both stay readable
   // bo staff: Blue picks it up at 15.3 (spark) and keeps it in both hands
   const stf = at > 15.3 && at < 19.5 ? smooth((at - 15.3) / .12) : 0;
-  if (stf > 0) { const hR = last.blue.ends.armR, hL = last.blue.ends.armL; let dx = hR.x - hL.x, dy = hR.y - hL.y, dl = Math.hypot(dx, dy); if (dl < 8) { dx = 1; dy = 0; dl = 1; } const ux = dx / dl, uy = dy / dl, L1 = 150 * stf, L2 = 170 * stf;
+  if (stf > 0) { const hR = last.blue.ends.armR, hL = last.blue.ends.armL; let dx = hR.x - hL.x, dy = hR.y - hL.y, dl = Math.hypot(dx, dy); if (dl < 8) { dx = 1; dy = 0; dl = 1; } const ux = dx / dl, uy = dy / dl, L1 = 100 * stf, L2 = 170 * stf;
     ctx.lineCap = 'round'; [['#1b1020', 17], ['#c98a4b', 10]].forEach(([c, w]) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(hL.x - ux * L2, hL.y - uy * L2); ctx.lineTo(hR.x + ux * L1, hR.y + uy * L1); ctx.stroke(); });
     ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 11; [[-L2, -L2 + 22, hL], [L1 - 22, L1, hR]].forEach(([a0, a1, h]) => { ctx.beginPath(); ctx.moveTo(h.x + ux * a0, h.y + uy * a0); ctx.lineTo(h.x + ux * a1, h.y + uy * a1); ctx.stroke(); });
     const dtw = t - realTime(15.3); if (dtw > 0 && dtw < .4) { ctx.fillStyle = `rgba(255,240,180,${1 - dtw / .4})`; star(hR.x + ux * L1, hR.y + uy * L1, 60 * (1 + dtw * 2), 12, 8, dtw * 8); ctx.fill(); } }

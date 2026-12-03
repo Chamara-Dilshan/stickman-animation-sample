@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return { t: +c.rc.toFixed(2), att: c.att, move: c.k, res: c.res || 'miss', end: e, torso: c.tgt === 'legs' ? [D.hip, { x: D.hip.x, y: 560 }, { x: D.hip.x, y: 560 }] : [D.hip, D.sh, D.hc] }; }), list);
   const rows = []; let bad = 0;
   for (const r of await measure(await p.evaluate(() => window.CONTACTS))) { const d = Math.min(dist(r.end, r.torso[0], r.torso[1]), dist(r.end, r.torso[1], r.torso[2]));
-    const ok = d <= 70; if (!ok) bad++; rows.push({ t: r.t, move: r.att + ' ' + r.move, expect: r.res, distPx: Math.round(d), verdict: ok ? 'LANDS' : 'MISSES (should land)' }); }
+    const ok = d <= 55; if (!ok) bad++; rows.push({ t: r.t, move: r.att + ' ' + r.move, expect: r.res, distPx: Math.round(d), verdict: ok ? 'LANDS' : 'MISSES (should land)' }); }
   for (const r of await measure(await p.evaluate(() => window.MISSES))) { const d = Math.min(dist(r.end, r.torso[0], r.torso[1]), dist(r.end, r.torso[1], r.torso[2]));
     const ok = d > 70; if (!ok) bad++; rows.push({ t: r.t, move: r.att + ' ' + r.move, expect: 'miss', distPx: Math.round(d), verdict: ok ? 'WHIFFS' : 'HITS (should miss)' }); }
   console.table(rows.sort((a, c) => a.t - c.t)); await b.close(); process.exitCode = bad ? 1 : 0;
