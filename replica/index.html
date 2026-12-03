@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Stickman fight replica (flipaclip reference)</title>
+<style>html,body{margin:0;background:#111;color:#eee;font-family:system-ui}.w{max-width:960px;margin:0 auto;padding:10px}canvas{width:100%;height:auto;display:block;background:#fff}
+.b{display:flex;gap:10px;align-items:center;margin-top:8px}input[type=range]{flex:1}button{padding:6px 14px}</style></head>
+<body><div class="w"><canvas id="c" width="1280" height="720"></canvas>
+<div class="b"><button id="pl">pause</button><input id="sc" type="range" min="0" max="11" step="0.01" value="0"><span id="lb">0.0s</span>
+<label><input type="checkbox" id="pure" onchange="if(this.checked)history.replaceState(0,0,'?rig')"> rig only (fitted skeleton, no traced touch-up)</label></div></div>
+<script src="data/trace.js"></script>
+<script>
+/* Replica of the black-stickman fight reference (143 frames @ 13 fps, 640x360).
+   Each frame = fitted 2-D rig poses (the animation itself) + vector-traced touch-up for what the rig cannot describe
+   (weapons, scribbles, bodies on the floor, grey slash arcs, red glows). Reference pixels are 2x on the 1280x720 canvas. */
+const FPS = 13, NF = 143, DUR = NF / FPS, K = 2;
+const c = document.getElementById('c'), ctx = c.getContext('2d'); if (location.search.includes('rig')) document.getElementById('pure').checked = true;
+const L = { torso: 38, head: 13.5, ua: 22, fa: 22, th: 26, sh: 25, armw: 6.5, legw: 7, torw: 13 };
+const dd = a => [Math.sin(a), Math.cos(a)];
+function joints(p) {
+  const [px, py, t, hd, aR1, aR2, aL1, aL2, lR1, lR2, lL1, lL2, s, ka = 1, kl = 1, kt = 1] = p, up = [Math.sin(t), -Math.cos(t)];
+  const H = [px, py], N = [px + up[0] * L.torso * kt * s, py + up[1] * L.torso * kt * s], S = [N[0] - up[0] * 5 * s, N[1] - up[1] * 5 * s];
+  const C = [N[0] + Math.sin(t + hd) * (L.head + 2) * s * (1 + .3 * (kt - 1)), N[1] - Math.cos(t + hd) * (L.head + 2) * s * (1 + .3 * (kt - 1))];
+  const ch = (o, a1, a2, l1, l2) => { const d1 = dd(a1), m = [o[0] + d1[0] * l1 * s, o[1] + d1[1] * l1 * s], d2 = dd(a1 + a2); return [o, m, [m[0] + d2[0] * l2 * s, m[1] + d2[1] * l2 * s]]; };
+  return { H, N, S, C, armR: ch(S, aR1, aR2, L.ua * ka, L.fa * ka), armL: ch(S, aL1, aL2, L.ua * ka, L.fa * ka), legR: ch(H, lR1, lR2, L.th * kl, L.sh * kl), legL: ch(H, lL1, lL2, L.th * kl, L.sh * kl) };
+}
+function stroke(pts, w) { ctx.lineWidth = w * K; ctx.beginPath(); ctx.moveTo(pts[0][0] * K, pts[0][1] * K); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] * K, pts[i][1] * K); ctx.stroke(); }
+function drawRig(p) {
+  const j = joints(p), s = p[12]; ctx.strokeStyle = ctx.fillStyle = '#000'; ctx.lineCap = ctx.lineJoin = 'round';
+  stroke(j.legR, L.legw * s); stroke(j.legL, L.legw * s); stroke([j.H, j.N], L.torw * s); stroke(j.armR, L.armw * s); stroke(j.armL, L.armw * s);
+  ctx.beginPath(); ctx.arc(j.C[0] * K, j.C[1] * K, L.head * s * K, 0, 7); ctx.fill();
+}
+function fillPolys(P, col) { ctx.fillStyle = col; ctx.beginPath(); for (const r of P) { ctx.moveTo(r[0][0] * K, r[0][1] * K); for (let i = 1; i < r.length; i++) ctx.lineTo(r[i][0] * K, r[i][1] * K); ctx.closePath(); } ctx.fill('evenodd'); }
+function renderFrame(f, pure) {
+  const F = TRACE[f]; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1280, 720);
+  if (!F) return;
+  if (pure) { for (const id in F.rigall) drawRig(F.rigall[id]); }                       // rig only: every fitted pose, nothing else black
+  else { for (const id in F.rig) drawRig(F.rig[id]); fillPolys(F.resid, '#000'); fillPolys(F.erase, '#fff'); }   // exact: rig where it fits, vector touch-up for the rest
+  if (F.grey.length) fillPolys(F.grey, `rgb(${F.gc})`);
+  if (F.red.length) { ctx.save(); ctx.filter = 'blur(2.5px)'; F.red.forEach(l => fillPolys(l.p, `rgb(${l.c})`)); ctx.restore(); }
+}
+let t = 0, playing = true, prev = performance.now();
+const frameOf = tt => Math.min(NF - 1, Math.floor(tt * FPS + 1e-6));
+window.renderAt = tt => renderFrame(frameOf(tt), document.getElementById('pure').checked);
+window.NF = NF; window.FPS = FPS; window.DUR = DUR; window.renderFrameIndex = (f, pure) => renderFrame(f, pure);
+const sc = document.getElementById('sc'), lb = document.getElementById('lb'); document.getElementById('pl').onclick = e => { playing = !playing; e.target.textContent = playing ? 'pause' : 'play'; };
+sc.oninput = () => { t = +sc.value; };
+(function loop(n) { if (playing) { t = (t + (n - prev) / 1000) % DUR; sc.value = t; } prev = n; lb.textContent = t.toFixed(2) + 's  (frame ' + frameOf(t) + ')'; window.renderAt(t); requestAnimationFrame(loop); })(prev);
+</script></body></html>
