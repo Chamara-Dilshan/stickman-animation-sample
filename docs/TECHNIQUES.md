@@ -128,3 +128,11 @@ Rig additions in `lib/stickman-rig.js` (this file is now the master; `ad/index.h
 3. **Plain fighters / big heads** → `hs` head scale (0.8), costume options `gloves, shoes, headband (with trailing tails), hair, belt`; arena dressing (torii gates, lanterns, crowd, petals) and a wider camera.
 4. **Awkward knocked-down limbs** → a `lie` weight drives a real lying pose (arms along body / flung overhead, one knee raised) and fades the `limp` ragdoll out. A found bug: blending guard→sprawl arm targets passed through the shoulder and flipped the elbow (196–215 px pops) → sprawl targets are now chosen so blends never cross it, and `mix` keeps a minimum shoulder distance.
 Verified: `test-rig` 0 joint pops, `test-fight` 12/12 as expected (haymaker miss moved from 65 px to 91 px by retiming Blue's flip position).
+
+## 12. Fight scene v3: ideas taken from the two reference videos (reference/)
+- **Different body language** (StickNodes "Strength vs Speed"): per-fighter style `st` = scale, limb thickness `lw`, crouch depth, bounce amplitude/rate, hunch, stance width. Blue is light and quick, Red is wide, low and heavy.
+- **Speed streaks**: long horizontal lines in the mover's colour, length/alpha from measured horizontal speed (position now vs 0.05 s earlier).
+- **Impact flash** (FlipaClip): red radial glow, radiating lines, and a red screen tint on heavy hits.
+- **Weapon**: a bo staff drawn at 9.6 s and held along the forearm direction (shoulder→hand); draw spark + whoosh/clack sound events.
+- **Story intro**: both fighters start tiny and far apart, camera zooms in as they walk in; title "SPEED vs STRENGTH".
+Tests: 0 joint pops, 12/12 contacts as expected (haymaker miss retimed to 91 px).
