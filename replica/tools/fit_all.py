@@ -54,6 +54,15 @@ for i in range(F0, F1 + 1):
                 fl = loss_fn(Tm, dTm, roi); b, p = es(fl, c0, SIG, iters=60)
                 b, p = es(fl, p, SIG * .35, iters=60)
                 if best is None or b < best[0]: best = (b, p)
+            if iou(render(best[1], T.shape) > 0, Tm > 0) < .84:      # warm start failed (fighter entering / odd pose): random multi-start
+                rng2 = np.random.default_rng(i); fl = loss_fn(Tm, dTm, roi); pool = []
+                for _ in range(450):
+                    q = P_STAND.copy(); q[0] = x + w * rng2.uniform(.25, .75); q[1] = y + h * rng2.uniform(.3, .75); q[2] = rng2.uniform(-1.5, 1.5); q[3] = rng2.uniform(-.5, .5)
+                    q[4:12] = rng2.uniform(-2.4, 2.4, 8); q[12] = 1.0; pool.append((fl(q), q))
+                pool.sort(key=lambda z: z[0])
+                for _, q in pool[:5]:
+                    b, p2 = es(fl, q, SIG, iters=60); b, p2 = es(fl, p2, SIG * .35, iters=50)
+                    if b < best[0]: best = (b, p2)
             tracks[t] = best[1]; fighters.append((t, best[1]))
         else:
             ta, tb = pick[0], pick[1]

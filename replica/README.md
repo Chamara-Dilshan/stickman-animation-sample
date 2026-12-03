@@ -20,3 +20,9 @@ Tools: `tools/score.py` (pixel overlap), `tools/compare.js` (render frames), `to
 - `data/fit3.json` = refit of frames 44-70 (mean silhouette IoU 0.77; single figure ~0.9, fighter entering/clash 0.45-0.8).
 - `rig-vs-reference-frames44-70.mp4` = reference (left) vs rig only (right).
 - The exact replica now uses pure vector trace (no rig frames) because the rig geometry changed; the old rig-only video was removed.
+
+## Code-made version (`coded.html`, work in progress)
+- `data/fit4.json` = rig poses for frames 44-142 (multi-start fit; 21 frames IoU>=0.8, 41 >=0.7; 0.80 on stance/clash frames 44-70, 0.59 for 91-110, weapon/dismember frames 111+ not rig-able).
+- `coded.html` draws, by code only: white canvas, ground line, fitted rig poses, red impact glow (`?code` = code only).
+- Not coded yet: ink-drop intro (0-43), dust puffs, grey slash arcs, weapon, "!" mark, detached heads / bodies on the floor.
+- `coded-vs-reference-frames44-84.mp4` = reference (left) vs code-made (right).
