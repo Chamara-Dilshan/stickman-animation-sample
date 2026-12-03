@@ -7,7 +7,7 @@
 <script src="../lib/stickman-rig.js"></script><script src="../lib/stickman-pose.js"></script>
 <script>
 /* ===== setup ===== */
-const W = 1280, H = 720, GY = 560, SC = 1.3, DUR = 23, PI = Math.PI;
+const W = 1280, H = 720, GY = 560, SC = 1.3, DUR = 25.5, PI = Math.PI;
 const track = (k, t) => { if (t <= k[0][0]) return k[0][1]; const l = k[k.length - 1]; if (t >= l[0]) return l[1];
   const i = k.findIndex(q => q[0] > t), a = k[i - 1], b = k[i]; return lerp(a[1], b[1], smooth((t - a[0]) / (b[0] - a[0]))); };
 const STYLE = {
@@ -15,8 +15,8 @@ const STYLE = {
   red: { id: 'red', color: '#ff3b4e', s: SC * 1.05, lw: 1.3, hs: .8, bf: 5, ph: 2, gy: GY, costume: { gloves: '#2f7bff', shoes: '#1b1020', hair: '#1b1020', belt: '#1b1020' } } };
 
 /* ===== choreography: pose-to-pose keys (animation time). Only what changes is written; the rest is carried over. ===== */
-const BG = { h: .88, lean: .06, bend: 6, R: [78, -30], L: [52, -40], FF: [.24, 0], FB: [-.18, 0], am: 1, fw: 1, walk: 0, bob: .02, f: 'neutral', rot: 0, air: 0, hdx: 0, hdy: 0, fd: 1 };
-const RG = { h: .8, lean: .12, bend: 28, hdy: 6, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], am: 1, fw: 1, walk: 0, bob: .012, f: 'neutral', rot: 0, air: 0, hdx: 0, fd: -1 };
+const BG = { h: .88, lean: .06, bend: 6, R: [78, -30], L: [52, -40], FF: [.24, 0], FB: [-.18, 0], am: 1, fw: 1, walk: 0, bob: 0, f: 'neutral', rot: 0, air: 0, hdx: 0, hdy: 0, fd: 1 };
+const RG = { h: .8, lean: .12, bend: 28, hdy: 6, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], am: 1, fw: 1, walk: 0, bob: 0, f: 'neutral', rot: 0, air: 0, hdx: 0, fd: -1 };
 const BK = [
   { t: 0, hx: -170, walk: 1, fw: 0, am: 0, h: 1, bob: 0, fd: 1 }, { t: 1.7, hx: 380, e: 'l' },
   { t: 2.0, ...BG, hx: 380 },
@@ -35,7 +35,7 @@ const BK = [
   { t: 5.12, hx: 540, h: .4, lean: .85, bend: 50, R: [40, 70], L: [10, 80], FF: [.96, 0], FB: [-.5, 0], f: 'grin', e: 'o' },
   { t: 5.36, hx: 532, h: .4, e: 'l' },
   { t: 5.7, sl: 0, hx: 440, h: .6, lean: .2, bend: 10, FF: [.3, 0], FB: [-.4, 0], R: [60, -30], L: [40, -50], f: 'neutral', e: 's' },
-  { t: 6.1, ...BG, hx: 440, h: .9, bob: .025 },
+  { t: 6.1, ...BG, hx: 440, h: .9, bob: 0 },
   { t: 6.6, hx: 450 },
   { t: 7.0, hx: 452, h: .78, lean: .0, bend: 10, R: [50, -40], L: [60, -20], FF: [.26, 0], FB: [-.3, 0], f: 'shock', e: 's' },                  // sees Red coming
   { t: 7.25, hx: 478, h: .55, lean: .55, bend: 70, R: [50, 70], L: [40, 80], FF: [.26, 0], FB: [-.35, 0], f: 'ouch', e: 'o' },             // caught in the bear hug (bent over)
@@ -78,7 +78,7 @@ const BK = [
   // picks up the staff
   { t: 15.2, hx: 585, rot: -.6, h: .42, lean: .3, R: [60, 100], L: [30, 110], FF: [.3, 0], FB: [-.3, 0], f: 'grin', e: 's' },
   { t: 15.5, hx: 585, rot: 0, h: .86, lean: .08, bend: 8, R: [85, -62], L: [42, -62], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 'o' },
-  { t: 15.9, hx: 590, bob: .02, R: [85, -62], L: [42, -62], e: 's' },
+  { t: 15.9, hx: 590, bob: 0, R: [85, -62], L: [42, -62], e: 's' },
   { t: 16.1, hx: 600, h: .8, lean: .02, R: [85, -62], L: [42, -62], e: 's' },         // parry with the staff
   { t: 16.45, hx: 610, h: .44, lean: .55, bend: 40, R: [92, 118], L: [52, 108], FF: [.96, 0], FB: [-.5, 0], f: 'grin', e: 'o' },   // low staff sweep
   { t: 16.75, hx: 560, h: .86, lean: -.1, bend: 0, R: [60, -40], L: [40, -50], FF: [.3, .3], FB: [-.2, .4], air: 50, e: 's' },      // hops back
@@ -86,7 +86,7 @@ const BK = [
   { t: 17.6, hx: 440, e: 'l' },
   { t: 17.8, hx: 720, h: .62, air: 60, lean: 1.1, bend: 20, R: [172, -10], L: [100, 20], FF: [.3, .3], FB: [-.9, .4], shx: 18, f: 'grin', e: 'b' },   // lunge: staff thrust
   { t: 18.5, shx: 0, hx: 770, air: 0, h: .86, lean: -.05, bend: 0, R: [92, -155], L: [60, -150], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 's' },   // victory
-  { t: 19.2, bob: .04, e: 's' },
+  { t: 19.2, bob: 0, e: 's' },
 ];
 const RK = [
   { t: 0, hx: 1450, walk: 1, fw: 0, am: 0, h: 1, bob: 0, fd: -1 }, { t: 1.7, hx: 900, e: 'l' },
@@ -134,7 +134,7 @@ const RK = [
   { t: 13.68, FF: [.3, 0], e: 's' },
   { t: 13.85, FF: [.55, .62], e: 'o' },                                                                               // knee 2
   { t: 14.05, hx: 940, h: .9, lean: -.2, bend: -8, R: [80, -50], L: [70, -60], FF: [.28, 0], FB: [-.3, 0], e: 'o' },    // throws him
-  { t: 14.4, hx: 930, h: .84, lean: .28, bend: 40, R: [60, 0], L: [40, 10], bob: .03, f: 'grin', e: 's' },
+  { t: 14.4, hx: 930, h: .84, lean: .28, bend: 40, R: [60, 0], L: [40, 10], bob: 0, f: 'grin', e: 's' },
   { t: 14.6, hx: 930, fw: 0, walk: 1, am: .5, R: [60, 0], L: [40, 10], e: 's' },
   { t: 15.45, hx: 820, walk: 1, e: 'l' },
   { t: 15.6, hx: 815, walk: 0, fw: 1, am: 1, h: .8, lean: .12, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], f: 'grin', e: 's' },
@@ -144,7 +144,7 @@ const RK = [
   { t: 16.45, hx: 828, e: 'l' },
   { t: 16.62, hx: 890, air: 70, rot: -.55, h: .8, lean: 0, bend: 0, R: [-40, -40], L: [-30, -20], FF: [.2, .4], FB: [-.2, .3], f: 'ouch', e: 'o' },   // legs swept
   { t: 16.9, hx: 930, air: 0, rot: 0, h: .78, lean: .1, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], f: 'shock', e: 's' },
-  { t: 17.4, hx: 930, f: 'grin', bob: .012, e: 's' },
+  { t: 17.4, hx: 930, f: 'grin', bob: 0, e: 's' },
   { t: 17.78, hx: 925, h: .8, R: [62, -78], L: [54, -64], e: 's' },
   { t: 17.9, hx: 1000, air: 90, rot: -1.1, h: .85, lean: -.2, bend: -10, R: [-40, -50], L: [-30, -40], FF: [.2, .5], FB: [-.2, .4], f: 'ouch', e: 'o' },   // blown away
   { t: 18.35, hx: 1160, air: 0, h: .3, rot: -PI / 2, lean: 0, bend: 0, R: [10, 120], L: [-30, -95], FF: [0, 0], FB: [.22, .55], f: 'ko', e: 'i' },
@@ -167,9 +167,12 @@ const CONTACTS = [
   { t: 16.45, att: 'blue', def: 'red', limb: 'armR', res: 'hit', dmg: 12, hs: .09, w: 'SWEEP!', tgt: 'legs' },
   { t: 17.8, att: 'blue', def: 'red', limb: 'armR', res: 'hit', dmg: 45, hs: 1.0, w: 'K.O.!!', ko: true },
 ].sort((a, b) => a.t - b.t);
-let acc = 0; CONTACTS.forEach(c => { c.c = c.t; c.rc = c.t + acc; acc += c.hs; });
-const animTime = t => { let a = t; CONTACTS.forEach(c => { a -= Math.min(Math.max(t - c.rc, 0), c.hs); }); return a; };
-const realTime = a => { let r = a; CONTACTS.forEach(c => { if (a > c.c) r += c.hs; }); return r; };
+/* v6: anticipation holds. The references pause (24-32% near-still frames) before bursts; animation time freezes for hs seconds at t. */
+const PAUSES = [[2.8, .2], [3.85, .2], [7.0, .2], [7.95, .15], [10.12, .25], [11.92, .15], [12.56, .12], [13.0, .15], [15.9, .2], [17.6, .3], [17.78, .1], [18.7, .4]].map(([t, hs]) => ({ t, hs, pause: true }));
+const STALLS = [...CONTACTS, ...PAUSES].sort((a, b) => a.t - b.t);
+let acc = 0; STALLS.forEach(c => { c.c = c.t; c.rc = c.t + acc; acc += c.hs; });
+const animTime = t => { let a = t; STALLS.forEach(c => { a -= Math.min(Math.max(t - c.rc, 0), c.hs); }); return a; };
+const realTime = a => { let r = a; STALLS.forEach(c => { if (a > c.c) r += c.hs; }); return r; };
 const hpAt = (w, a) => 100 - CONTACTS.filter(c => c.def === w && c.c <= a).reduce((s, c) => s + c.dmg * smooth((a - c.c) / .2), 0);
 const TAB = { blue: buildFootTable(CKB, STYLE.blue, 22), red: buildFootTable(CKR, STYLE.red, 22) };   // planted feet stay put, then step
 const optsOf = (who, at) => poseOpts(poseAt(KEYS[who], at), at, STYLE[who], { tab: TAB[who], at, prev: poseAt(KEYS[who], at - .04), dt: .04 });
