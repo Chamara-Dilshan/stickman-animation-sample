@@ -13,7 +13,7 @@ const track = (k, t) => { if (t <= k[0][0]) return k[0][1]; const l = k[k.length
 const rel = (x, y) => ({ m: 'rel', x, y }), mix = (a, b, k) => ({ m: 'mix', a, b, k }), lr = (A, B, e) => rel(lerp(A.x, B.x, e), lerp(A.y, B.y, e));
 const GR = { x: 78, y: -30 }, GL = { x: 52, y: -40 };
 const ARC = (t0, t1, h, a) => { const u = (a - t0) / (t1 - t0); return u <= 0 || u >= 1 ? 0 : h * 4 * u * (1 - u); };
-const FIG = { blue: { id: 'blue', dir: 1, color: '#2f7bff' }, red: { id: 'red', dir: -1, color: '#ff3b4e' } };
+const FIG = { blue: { id: 'blue', dir: 1, color: '#2f7bff', costume: { gloves: '#ff3b4e', shoes: '#1b1020', headband: '#ffe27a', belt: '#ffe27a' } }, red: { id: 'red', dir: -1, color: '#ff3b4e', costume: { gloves: '#2f7bff', shoes: '#1b1020', hair: '#1b1020', belt: '#1b1020' } } };
 
 /* ===== choreography (animation time) ===== */
 const CF = { jab: .42, cross: .42, upper: .42, kick: .42, haymaker: .5, spin: .45, flykick: .58 };
@@ -38,7 +38,7 @@ const MOVES = [
 ];
 const LIMB = { jab: 'armR', cross: 'armL', upper: 'armL', kick: 'leg1', haymaker: 'armR', spin: 'leg1', flykick: 'leg1' };
 const BX = {   // permanent (base) x positions: this is the footwork / spacing
-  blue: [[0, -170], [1.7, 380], [2.15, 380], [2.6, 556], [3.25, 560], [3.8, 560], [4.4, 505], [5.0, 470], [5.9, 470], [6.5, 470], [6.8, 540], [7.2, 545], [9.0, 545], [10.4, 560], [10.8, 560], [11.3, 580], [11.7, 590], [12.1, 610], [12.5, 610], [12.95, 466], [13.35, 480], [13.5, 480], [14.05, 560], [14.28, 605], [14.9, 640], [15.6, 640], [20, 690]],
+  blue: [[0, -170], [1.7, 380], [2.15, 380], [2.6, 556], [3.25, 560], [3.8, 560], [4.4, 505], [5.0, 470], [5.9, 470], [6.5, 470], [6.8, 540], [7.2, 545], [9.0, 545], [10.4, 560], [10.8, 560], [11.3, 580], [11.7, 590], [12.1, 610], [12.5, 610], [12.95, 440], [13.35, 480], [13.5, 480], [14.05, 560], [14.28, 605], [14.9, 640], [15.6, 640], [20, 690]],
   red: [[0, 1450], [1.7, 900], [2.15, 900], [2.6, 800], [3.0, 795], [3.7, 795], [4.1, 752], [4.6, 725], [5.1, 722], [5.9, 702], [6.4, 700], [7.06, 700], [7.92, 870], [9.4, 870], [9.8, 740], [10.5, 740], [10.6, 782], [11.3, 802], [11.7, 828], [12.3, 860], [12.9, 800], [13.5, 790], [14.28, 782], [15.3, 1110], [20, 1110]],
 };
 // contacts (hits/blocks) with hit-stop; real time = anim time + earlier freezes
@@ -55,7 +55,7 @@ function env(u, cf, sf = .14) { const a = cf - sf, b = cf + .1; if (u <= 0 || u 
 function pose(who, at, t) {
   const me = FIG[who], dir = me.dir, gk = smooth((at - 1.4) / .4);
   const P = { R: mix({ m: 'hang' }, rel(GR.x, GR.y), gk), L: mix({ m: 'hang' }, rel(GL.x, GL.y), gk), F: { 1: { w: 0 }, '-1': { w: 0 } }, lean: .04 * gk,
-    crouch: gk * (14 * S + 5 * S * (.5 + .5 * Math.sin(at * 7 + (dir > 0 ? 0 : 2)))), step: 0, jump: 0, face: 'neutral', hdx: 0, hdy: 0, sx: 1, rot: 0, limp: 0, flinch: 0 };
+    crouch: gk * (14 * S + 5 * S * (.5 + .5 * Math.sin(at * 7 + (dir > 0 ? 0 : 2)))), step: 0, jump: 0, face: 'neutral', hdx: 0, hdy: 0, sx: 1, rot: 0, limp: 0, flinch: 0, lie: 0 };
   const GRr = rel(GR.x, GR.y), GLr = rel(GL.x, GL.y);
   for (const m of MOVES) {
     if (m.w !== who || at < m.t || at >= m.t + m.d) continue;
@@ -89,8 +89,11 @@ function pose(who, at, t) {
     const rk = [[0, 0], [7.06, 0], [7.92, -2.5 * PI], [8.9, -2.5 * PI], [9.45, -2 * PI], [14.28, -2 * PI], [15.15, -2.5 * PI], [99, -2.5 * PI]];
     const lk = [[0, 0], [7.06, 0], [7.25, .7], [7.92, 1], [8.9, 1], [9.3, 0], [14.28, 0], [14.4, .8], [15.15, 1], [99, 1]];
     const ek = [[0, 0], [7.06, 0], [7.92, 1], [8.9, 1], [9.45, 0], [14.28, 0], [15.15, 1], [99, 1]];
-    const lie = track(ek, at); P.rot += track(rk, at); P.limp = Math.max(P.limp, track(lk, at)); P.crouch = lerp(P.crouch, LL * .995 - 16 * S, lie);
+    const lie = track(ek, at); P.lie = lie; P.rot += track(rk, at); P.limp = Math.max(P.limp, track(lk, at)) * (1 - lie); P.crouch = lerp(P.crouch, LL * .995 - 16 * S, lie);
     if (lie > .5 || (at > 7.06 && at < 7.92) || at > 14.28 && at < 15.15) { P.lean = 0; P.face = at > 14.5 ? 'ko' : (at > 7.9 && at < 9.2 ? 'ko' : 'shock'); }
+    if (lie > 0) {   // lying on the back: arms along the body / above the head, one knee raised, no flailing
+      P.R = mix(P.R, rel(10, 120), lie); P.L = mix(P.L, rel(-30, -95), lie);
+      P.F = { 1: { x: 0, y: .99, w: lie }, '-1': { x: .22, y: .66, w: lie } }; }
     if (at > 12.9 && at < 13.6) { P.lean += .3 * Math.sin(PI * clamp((at - 12.9) / .7)); P.face = 'shock'; }
   } else if (at >= 15.5) {
     const vk = smooth((at - 15.5) / .45), pump = Math.sin((at - 15.5) * 7) * 14;   // blend into the victory pose, never switch
@@ -100,17 +103,19 @@ function pose(who, at, t) {
   const bx = track(BX[who], at), v = (track(BX[who], at + .03) - track(BX[who], at - .03)) / .06;
   const vw = a => smooth(Math.abs(track(BX[who], a + .03) - track(BX[who], a - .03)) / .06 / 90);
   let wsum = 0; for (let k = 0; k < 7; k++) wsum += vw(at - k * .05); const walk = (wsum / 7) * (P.jump < 6 ? 1 : 0) * (P.limp < .1 ? 1 : 0) * (P.sx > .99 ? 1 : 0);
-  return { id: who, x: bx + dir * P.step + P.flinch, gx: bx, gy: GY, s: SC, color: me.color, flip: dir, walk, face: P.face, lean: P.lean, crouch: P.crouch, jump: P.jump,
-    hdx: P.hdx, hdy: P.hdy, R: P.R, L: P.L, F: P.F, sx: P.sx, rot: P.rot, limp: P.limp, fight: true, spread: 34 };
+  const bounce = gk * (1 - P.lie) * 7 * S, bph = at * 7 + (dir > 0 ? 0 : 2);
+  return { id: who, ...me.costume, hs: .8, bounce, bph, sway: Math.sin(at * 3.5 + (dir > 0 ? 0 : 1.7)) * 5 * gk * (1 - P.lie), plant: Math.max(0, P.step) * (P.F[1].w ? 0 : 1), x: bx + dir * P.step + P.flinch, gx: bx, gy: GY, s: SC, color: me.color, flip: dir, walk, face: P.face, lean: P.lean, crouch: P.crouch, jump: P.jump,
+    hdx: P.hdx, hdy: P.hdy, R: P.R, L: P.L, F: P.F, sx: P.sx, rot: P.rot, limp: P.limp, fight: true, spread: { 1: 38, '-1': 24 } };
 }
 
 /* ===== events (real time) for the sound script ===== */
 const EVENTS = [];
-MOVES.forEach(m => { if (['jab', 'cross', 'upper', 'kick', 'haymaker', 'spin', 'flykick'].includes(m.k)) EVENTS.push({ t: realTime(m.t + m.d * ((CF[m.k] || .42) - .14)), type: 'whoosh', v: m.k === 'flykick' ? 1 : .6 });
-  if (m.k === 'backflip') EVENTS.push({ t: realTime(m.t + .1), type: 'whoosh', v: .8 }); });
-CONTACTS.forEach(c => EVENTS.push({ t: c.rc, type: c.res, v: c.ko ? 1.6 : c.launch ? 1.3 : c.hs >= .09 ? 1 : .7 }));
-[[7.92, 1], [13.35, .5], [14.9, .5], [15.15, 1.2]].forEach(([a, v]) => EVENTS.push({ t: realTime(a), type: 'land', v }));
-EVENTS.push({ t: 2.1, type: 'bell' }, { t: realTime(14.28) + .15, type: 'ko' }, { t: 17.3, type: 'win' });
+const PANX = (who, a) => { const m = (track(BX.blue, a) + track(BX.red, a)) / 2; return clamp((track(BX[who], a) - m) / 420, -1, 1) * .8; };   // stereo position: -1 left .. 1 right, relative to the camera centre
+MOVES.forEach(m => { if (['jab', 'cross', 'upper', 'kick', 'haymaker', 'spin', 'flykick'].includes(m.k)) EVENTS.push({ t: realTime(m.t + m.d * ((CF[m.k] || .42) - .14)), type: 'whoosh', v: m.k === 'flykick' ? 1 : .6, p: PANX(m.w, m.t + m.d * .4), who: m.w });
+  if (m.k === 'backflip') EVENTS.push({ t: realTime(m.t + .1), type: 'whoosh', v: .8, p: PANX(m.w, m.t), who: m.w }); });
+CONTACTS.forEach(c => EVENTS.push({ t: c.rc, type: c.res, v: c.ko ? 1.6 : c.launch ? 1.3 : c.hs >= .09 ? 1 : .7, p: PANX(c.def, c.c), who: c.def }));
+[[7.92, 1, 'red'], [13.35, .5, 'blue'], [14.9, .5, 'blue'], [15.15, 1.2, 'red']].forEach(([a, v, w]) => EVENTS.push({ t: realTime(a), type: 'land', v, p: PANX(w, a), who: w }));
+EVENTS.push({ t: 2.1, type: 'bell', p: 0 }, { t: realTime(14.28) + .15, type: 'ko', p: 0 }, { t: 17.3, type: 'win', p: 0 });
 window.realTime = realTime; window.MISSES = MOVES.filter(m => m.res === 'miss').map(m => ({ rc: realTime(m.t + m.d * CF[m.k]), att: m.w, def: m.w === 'blue' ? 'red' : 'blue', k: m.k, limb: LIMB[m.k] }));
 window.EVENTS = EVENTS; window.CONTACTS = CONTACTS.map(c => ({ rc: c.rc, c: c.c, att: c.att, def: c.def, k: c.k, res: c.res, limb: LIMB[c.k] }));
 
@@ -122,6 +127,21 @@ function backdrop(cx, t) {
   [[.05, '#6a2f6b', 400, 90], [.1, '#4a2459', 440, 70], [.18, '#2e1a44', 480, 55]].forEach(([par, col, base, amp], li) => {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H); for (let x = -50; x <= W + 50; x += 40) { const wx = x + cx * par; ctx.lineTo(x, base - amp * (.5 + .5 * Math.sin(wx * .006 + li * 2)) - amp * .4 * Math.sin(wx * .017 + li)); } ctx.lineTo(W, H); ctx.fill(); });
 }
+function arena(cx, t) {   // far crowd, torii gates, lanterns, petals (parallax)
+  ctx.save(); ctx.fillStyle = '#1b1030';
+  for (let i = -3; i < 40; i++) { const wx = i * 46, x = wx - cx * .24 % 1840; const px = ((x % 1840) + 1840) % 1840 - 200; const hh = 22 + rnd(i) * 14, bob = Math.abs(Math.sin(t * 3 + i * 1.3)) * (t > 2.1 ? 8 : 2);
+    ctx.beginPath(); ctx.arc(px, 505 - bob - hh, 13, 0, 7); ctx.fill(); ctx.fillRect(px - 14, 505 - bob - hh + 10, 28, hh + 40); }
+  ctx.restore();
+  const gx = 470 - (cx * .12) % 1400; for (let k = 0; k < 2; k++) { const x = ((gx + k * 1100) % 2200 + 2200) % 2200 - 400;
+    ctx.fillStyle = '#d6322e'; ctx.fillRect(x - 130, 330, 26, 220); ctx.fillRect(x + 104, 330, 26, 220); ctx.fillRect(x - 175, 300, 350, 28); ctx.fillRect(x - 150, 350, 300, 16);
+    ctx.fillStyle = '#1b1030'; ctx.fillRect(x - 185, 292, 370, 12); }
+  for (let i = 0; i < 6; i++) { const x = ((i * 260 - cx * .5 % 1560) % 1560 + 1560) % 1560 - 150, sw = Math.sin(t * 1.5 + i) * 4;
+    ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + sw, 120); ctx.stroke();
+    ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.ellipse(x + sw, 150, 26, 34, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd96a'; ctx.fillRect(x + sw - 12, 112, 24, 8); ctx.fillRect(x + sw - 12, 180, 24, 8);
+    ctx.fillStyle = 'rgba(255,230,150,.18)'; ctx.beginPath(); ctx.arc(x + sw, 150, 70, 0, 7); ctx.fill(); }
+}
+function petals(t) { for (let i = 0; i < 26; i++) { const sp = 40 + rnd(i) * 50, x = ((rnd(i + 9) * 1500 - t * sp * 1.4) % 1500 + 1500) % 1500 - 110, y = ((rnd(i + 3) * 800 + t * sp) % 800);
+  ctx.fillStyle = 'rgba(255,200,215,.8)'; ctx.save(); ctx.translate(x, y); ctx.rotate(t * 2 + i); ctx.scale(1, .55); ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.fill(); ctx.restore(); } }
 function floor(cx) {
   const g = ctx.createLinearGradient(0, GY, 0, GY + 200); g.addColorStop(0, '#5a3a30'); g.addColorStop(1, '#2b1a1a'); ctx.fillStyle = g; ctx.fillRect(cx - 1400, GY, 2800, 400);
   ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; for (let i = -14; i <= 14; i++) { const x = Math.round(cx / 120) * 120 + i * 120; ctx.beginPath(); ctx.moveTo(x, GY); ctx.lineTo(x + (x - cx) * .5, GY + 300); ctx.stroke(); }
@@ -142,9 +162,9 @@ function frame(t) {
   const at = animTime(t); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
   const mid = a => (track(BX.blue, a) + track(BX.red, a)) / 2; let cx = 0; for (let k = 0; k < 7; k++) cx += mid(at - k * .05) / 7;
   const gap = Math.abs(track(BX.red, at) - track(BX.blue, at));
-  const z = track([[0, .9], [1.7, .95], [13.5, 1], [14.0, 1.18], [14.28, 1.4], [15.0, 1.35], [16.2, 1.0], [99, 1.05]], at) * .8 * lerp(1.06, .94, smooth((gap - 200) / 300));
+  const z = track([[0, .9], [1.7, .95], [13.5, 1], [14.0, 1.18], [14.28, 1.4], [15.0, 1.35], [16.2, 1.0], [99, 1.05]], at) * .72 * lerp(1.06, .94, smooth((gap - 200) / 300));
   let sh = 0; CONTACTS.forEach(c => { const dt = t - c.rc; if (dt > 0 && dt < 1) sh += (c.hs >= .1 ? 20 : 8) * Math.exp(-dt * 9) * Math.sin(t * 70); });
-  backdrop(cx, t);
+  backdrop(cx, t); arena(cx, t);
   ctx.save(); ctx.translate(640 + sh, 470 + sh * .5); ctx.scale(z, z); ctx.translate(-cx, -400);
   floor(cx);
   const B = pose('blue', at, t), R = pose('red', at, t); last = { at };
@@ -166,6 +186,7 @@ function frame(t) {
   [[7.92, 'red'], [15.15, 'red'], [13.35, 'blue'], [14.9, 'blue']].forEach(([a0, w]) => { const dt = t - realTime(a0); if (dt < 0 || dt > .7) return; const x = last[w].hip.x, k = dt / .7;
     for (let i = 0; i < 7; i++) { const dx = (i - 3) * 38 * (.4 + k), r = 14 + 26 * k + i % 3 * 5; ctx.fillStyle = `rgba(255,235,210,${.55 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + dx, GY - 8 - k * 24 * (i % 2 + 1), r, 0, 7); ctx.fill(); } });
   ctx.restore();
+  petals(t);
   // heavy-hit flash + vignette
   CONTACTS.forEach(c => { const dt = t - c.rc; if (c.hs >= .09 && dt > 0 && dt < .25) { ctx.fillStyle = `rgba(255,255,255,${.55 * Math.exp(-dt * 16)})`; ctx.fillRect(0, 0, W, H); } });
   const vg = ctx.createRadialGradient(640, 360, 300, 640, 360, 800); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);

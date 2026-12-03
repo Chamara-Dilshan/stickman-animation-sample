@@ -121,3 +121,10 @@ Rig additions in `lib/stickman-rig.js` (this file is now the master; `ad/index.h
 | `tools/test-rig.js` | automated per-frame rig test (reach, pops, skating) |
 | `tools/test-fight.js`, `tools/export-events.js` | hit/miss landing test, sound-event export |
 | `index.html`, `videos/` | first sample (16:9 and `?reel` vertical) |
+
+## 11. Fight scene v2: fixes for the four known weaknesses
+1. **Stiff footwork** → `stick()` got `spread` as `{front, rear}` (asymmetric stance), `bounce`/`bph` (feet lift alternately while idle), `sway` (hip weight shift; feet stay planted) and `plant` (rear foot lags on a lunge).
+2. **Simple sound** → `fight/make_audio.py` is now stereo: events carry a `p` pan and `who`; layered hits (thump + skin crack + slap), formant-filtered "voice" grunts (saw through vowel band-passes), inharmonic bell, crowd bed with swells, pad/arp/hats music with a second section, FFT-convolution reverb, soft compression. Still numpy-only (no scipy).
+3. **Plain fighters / big heads** → `hs` head scale (0.8), costume options `gloves, shoes, headband (with trailing tails), hair, belt`; arena dressing (torii gates, lanterns, crowd, petals) and a wider camera.
+4. **Awkward knocked-down limbs** → a `lie` weight drives a real lying pose (arms along body / flung overhead, one knee raised) and fades the `limp` ragdoll out. A found bug: blending guard→sprawl arm targets passed through the shoulder and flipped the elbow (196–215 px pops) → sprawl targets are now chosen so blends never cross it, and `mix` keeps a minimum shoulder distance.
+Verified: `test-rig` 0 joint pops, `test-fight` 12/12 as expected (haymaker miss moved from 65 px to 91 px by retiming Blue's flip position).
