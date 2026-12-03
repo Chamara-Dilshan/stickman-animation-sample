@@ -4,7 +4,7 @@
 <body><div class="w"><canvas id="c" width="1280" height="720"></canvas>
 <div class="b"><button id="pl">pause</button><input id="sc" type="range" min="0" max="11" step="0.01" value="0"><span id="lb">0.0s</span>
 <label><input type="checkbox" id="pure" onchange="if(this.checked)history.replaceState(0,0,'?code')"> code only (no traced touch-up)</label></div></div>
-<script src="data/coded.js"></script><script src="data/trace_hybrid.js"></script>
+<script src="data/coded.js"></script><script src="data/prims.js"></script>
 <script>
 /* Replica of the black-stickman fight reference (143 frames @ 13 fps, 640x360).
    Each frame = fitted 2-D rig poses (the animation itself) + vector-traced touch-up for what the rig cannot describe
@@ -33,14 +33,19 @@ function glow(x, y, r, a) {   // soft red impact glow
   const R = r * 1.05 * K, g = ctx.createRadialGradient(x * K, y * K, 0, x * K, y * K, R); g.addColorStop(0, `rgba(255,20,20,${Math.min(1, a)})`); g.addColorStop(.5, `rgba(255,70,70,${a * .6})`); g.addColorStop(1, 'rgba(255,120,120,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x * K, y * K, R, 0, 7); ctx.fill();
 }
+function cap(x1, y1, x2, y2, w) { ctx.strokeStyle = '#000'; ctx.lineCap = 'round'; ctx.lineWidth = w * K; ctx.beginPath(); ctx.moveTo(x1 * K, y1 * K); ctx.lineTo(x2 * K, y2 * K); ctx.stroke(); }
 function renderFrame(f, codedOnly) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1280, 720);
-  const C = CODED, G = C.ground[f], H = window.HYBRID && window.HYBRID[f];
-  if (!codedOnly && H) { if (H.grey.length) fillPolys(H.grey, `rgb(${H.gc})`); }
-  (C.red[f] || []).forEach(b => glow(b.x, b.y, b.r, b.a));                       // coded: red impact glow
+  const C = CODED, G = C.ground[f], P = PRIMS[f]; if (!P) return;
+  if (P.grey.length) fillPolys(P.grey, `rgb(${P.gc})`);                                  // coded: grey slash arcs (coarse polygons)
+  (C.red[f] || []).forEach(b => glow(b.x, b.y, b.r, b.a));                               // coded: red impact glow
   if (G) { ctx.fillStyle = '#000'; ctx.fillRect(G[2] * K, G[0] * K, (G[3] - G[2] + 1) * K, Math.max(2, G[1]) * K); }   // coded: ground line
-  const F = C.fit[f]; if (F) for (const id in F.fighters) drawRig(F.fighters[id]);   // coded: fitted rig poses
-  if (!codedOnly && H) { fillPolys(H.resid, '#000'); fillPolys(H.erase, '#fff'); }   // touch-up (traced) for what the code does not draw yet
+  for (const id in P.rig) drawRig(P.rig[id]);                                            // coded: fitted rig poses
+  ctx.fillStyle = '#000'; for (const c of P.circles) { ctx.beginPath(); ctx.arc(c[0] * K, c[1] * K, c[2] * K, 0, 7); ctx.fill(); }   // coded: heads
+  for (const c of P.caps) cap(...c);                                                     // coded: bodies on the floor
+  for (const l of P.lines) cap(...l);                                                    // coded: weapon
+  for (const d of P.dots) { ctx.beginPath(); ctx.ellipse(d[0] * K, d[1] * K, d[2] * K, d[3] * K, 0, 0, 7); ctx.fill(); }   // coded: specks / "!" bits
+  if (!codedOnly) fillPolys(P.trace, '#000');                                            // traced fallback for whatever is left
 }
 let t = 0, playing = true, prev = performance.now();
 const frameOf = tt => Math.min(NF - 1, Math.floor(tt * FPS + 1e-6));

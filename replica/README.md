@@ -26,3 +26,8 @@ Tools: `tools/score.py` (pixel overlap), `tools/compare.js` (render frames), `to
 - `coded.html` draws, by code only: white canvas, ground line, fitted rig poses, red impact glow (`?code` = code only).
 - Not coded yet: ink-drop intro (0-43), dust puffs, grey slash arcs, weapon, "!" mark, detached heads / bodies on the floor.
 - `coded-vs-reference-frames44-84.mp4` = reference (left) vs code-made (right).
+
+## Code-made status (coded.html)
+Coded layers: ground line, fitted rig, red glow, heads (circles), floor bodies (capsules), weapon (lines), grey slash keyshapes.
+Still traced: the ink-drop intro (frames 0-43), dust puffs, merged-body frames 85-110, weapon/dismember frames 111-142.
+Black-pixel IoU vs the reference: code + traced fallback 0.856, code only 0.712 (frames 92 and 96 have nothing coded yet).
