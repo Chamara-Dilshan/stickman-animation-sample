@@ -136,3 +136,11 @@ Verified: `test-rig` 0 joint pops, `test-fight` 12/12 as expected (haymaker miss
 - **Weapon**: a bo staff drawn at 9.6 s and held along the forearm direction (shoulder→hand); draw spark + whoosh/clack sound events.
 - **Story intro**: both fighters start tiny and far apart, camera zooms in as they walk in; title "SPEED vs STRENGTH".
 Tests: 0 joint pops, 12/12 contacts as expected (haymaker miss retimed to 91 px).
+
+## 13. Fight scene v4 (`fight2/`): pose-to-pose choreography after the full reference analysis
+See `docs/ANALYSIS-reference-videos.md`. What changed compared with v3:
+- **`lib/stickman-pose.js`**: sparse key poses per fighter (`hx, h, air, lean, bend, R, L, FF, FB, fd, rot, bob, face`), eased with smooth / snap / accelerate / hold. Hands interpolate **polar around the shoulder** (shortest arc), which removed almost all elbow flips when a hand crosses the body. Feet are given as `[x, lift]` and travel with the body while airborne.
+- **`bend`** in the rig: curved spine (hunch, bow, clinch) and a `lw` limb-thickness option.
+- Choreography of ~22 beats: dash + flying knee into a block, shoulder charge, hop-over, ground sweep, bear-hug and throw, kip-up, haymaker ducked, off-screen sprint with speed band, "!" mark, 3-hit combo, head-lock + 2 knees + throw, staff pick-up, parry, staff sweep, coil, dash thrust, **1 s hit-stop finale** with red burst, ring wipe, zoom; held victory beat.
+- Effects: tracked motion arcs behind fast limbs, after-images, full-width speed bands, dust puffs, impact glow (positions come from the rig itself).
+- Tests: `tools/test-fight.js` now supports `tgt:'legs'` (sweeps) and passes 11/11 contacts + the haymaker miss; `tools/test-rig.js` now measures joints relative to their root (a fighter crossing the screen is not a "pop"). Remaining flagged swings (4) are genuine fast haymaker/sprint arm motions up to ~165 px/frame. `tools/sheet.js` renders an animation-time contact sheet for reviewing poses.

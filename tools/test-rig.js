@@ -14,9 +14,10 @@ const { chromium } = require('playwright'); const path = require('path');
     const log = await p.evaluate(s => { window.__ik = []; window.renderAt(s); const l = window.__ik; window.__ik = null; return l; }, t);
     for (const e of log) {
       if (e.over > 1.5) { const m = miss[e.key] || (miss[e.key] = { n: 0, max: 0, first: t, last: t }); m.n++; m.max = Math.max(m.max, e.over); m.last = t; }
-      const q = prev[e.key];
-      if (q && Math.hypot(e.joint.x - q.x, e.joint.y - q.y) > +popPx) pops.push({ key: e.key, t: +t.toFixed(2), jump: Math.round(Math.hypot(e.joint.x - q.x, e.joint.y - q.y)) });
-      prev[e.key] = e.joint;
+      // joint position RELATIVE to its root, so a fighter dashing across the screen is not mistaken for an elbow/knee teleport
+      const rj = { x: e.joint.x - e.root.x, y: e.joint.y - e.root.y }, q = prev[e.key], jmp = q ? Math.hypot(rj.x - q.x, rj.y - q.y) : 0;
+      if (q && jmp > +popPx) pops.push({ key: e.key, t: +t.toFixed(2), jump: Math.round(jmp) });
+      prev[e.key] = rj;
       if (e.key.includes(':leg')) (feet[e.key] = feet[e.key] || []).push({ t, x: e.meta && e.meta.flip === -1 ? 2 * e.meta.ax - e.end.x : e.end.x, ty: e.target.y });
     }
   }

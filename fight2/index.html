@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stick Fight</title>
+<style>html,body{margin:0;background:#111;color:#eee;font-family:system-ui}.w{max-width:960px;margin:0 auto;padding:10px}canvas{width:100%;height:auto;display:block;border-radius:8px}
+.b{display:flex;gap:10px;align-items:center;margin-top:8px}input{flex:1}button{padding:6px 14px;border:0;border-radius:6px;background:#ff3b4e;color:#fff}</style></head>
+<body><div class="w"><canvas id="c" width="1280" height="720"></canvas>
+<div class="b"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="23" step="0.01" value="0"><span id="time">0.0s</span></div></div>
+<script src="../lib/stickman-rig.js"></script><script src="../lib/stickman-pose.js"></script>
+<script>
+/* ===== setup ===== */
+const W = 1280, H = 720, GY = 560, SC = 1.3, DUR = 23, PI = Math.PI;
+const track = (k, t) => { if (t <= k[0][0]) return k[0][1]; const l = k[k.length - 1]; if (t >= l[0]) return l[1];
+  const i = k.findIndex(q => q[0] > t), a = k[i - 1], b = k[i]; return lerp(a[1], b[1], smooth((t - a[0]) / (b[0] - a[0]))); };
+const STYLE = {
+  blue: { id: 'blue', color: '#2f7bff', s: SC * .97, lw: .9, hs: .8, bf: 9, ph: 0, gy: GY, costume: { gloves: '#ff3b4e', shoes: '#1b1020', headband: '#ffe27a', belt: '#ffe27a' } },
+  red: { id: 'red', color: '#ff3b4e', s: SC * 1.05, lw: 1.3, hs: .8, bf: 5, ph: 2, gy: GY, costume: { gloves: '#2f7bff', shoes: '#1b1020', hair: '#1b1020', belt: '#1b1020' } } };
+
+/* ===== choreography: pose-to-pose keys (animation time). Only what changes is written; the rest is carried over. ===== */
+const BG = { h: .88, lean: .06, bend: 6, R: [78, -30], L: [52, -40], FF: [.24, 0], FB: [-.18, 0], am: 1, fw: 1, walk: 0, bob: .02, f: 'neutral', rot: 0, air: 0, hdx: 0, hdy: 0, fd: 1 };
+const RG = { h: .8, lean: .12, bend: 28, hdy: 6, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], am: 1, fw: 1, walk: 0, bob: .012, f: 'neutral', rot: 0, air: 0, hdx: 0, fd: -1 };
+const BK = [
+  { t: 0, hx: -170, walk: 1, fw: 0, am: 0, h: 1, bob: 0, fd: 1 }, { t: 1.7, hx: 380, e: 'l' },
+  { t: 2.0, ...BG, hx: 380 },
+  { t: 2.45, h: .86, e: 's' },
+  { t: 2.58, h: .62, lean: .3, bend: 26, R: [-60, 40], L: [70, -70], FF: [.34, 0], FB: [-.5, 0], bob: 0, f: 'grin' },                 // crouch: anticipation
+  { t: 2.8, hx: 388, h: .6 },
+  { t: 3.02, hx: 696, h: .8, air: 45, lean: .02, bend: 0, R: [62, -48], L: [40, -70], FF: [.98, .5], FB: [-.2, .12], e: 'o' },        // flying knee into Red's guard
+  { t: 3.3, hx: 660, air: 70, lean: -.12, rot: -.3, FF: [.3, .3], FB: [-.2, .3], R: [60, -30], L: [40, -50], f: 'ouch', e: 'o' },        // bounces off
+  { t: 3.72, hx: 590, air: 0, rot: 0, h: .62, lean: .25, bend: 18, FF: [.34, 0], FB: [-.5, 0], f: 'neutral', e: 'i' },                     // lands in a crouch
+  { t: 3.92, h: .56, lean: .2 },
+  { t: 4.12, hx: 585, h: .95, air: 250, lean: .1, bend: 0, R: [30, -80], L: [-20, -80], FF: [.25, .6], FB: [-.1, .75], rot: 0, f: 'grin', e: 'o' },   // hops over Red's charge
+  { t: 4.42, hx: 560, air: 200, rot: 2 * PI * .5, FF: [.3, .75], FB: [-.1, .8], e: 's' },
+  { t: 4.72, hx: 545, air: 0, h: .62, rot: 2 * PI, lean: .3, FF: [.34, 0], FB: [-.5, 0], e: 'i' },
+  { t: 4.8, rot: 0, hx: 542, h: .62, fd: 1 }, { t: 4.92, fd: -1, hx: 540, h: .6 },
+  // low sweep along the ground
+  { t: 5.12, hx: 540, h: .4, lean: .85, bend: 50, R: [40, 70], L: [10, 80], FF: [.96, 0], FB: [-.5, 0], f: 'grin', e: 'o' },
+  { t: 5.36, hx: 532, h: .4, e: 'l' },
+  { t: 5.7, hx: 440, h: .6, lean: .2, bend: 10, FF: [.3, 0], FB: [-.4, 0], R: [60, -30], L: [40, -50], f: 'neutral', e: 's' },
+  { t: 6.1, ...BG, hx: 440, h: .9, bob: .025 },
+  { t: 6.6, hx: 450 },
+  { t: 7.0, hx: 452, h: .78, lean: .0, bend: 10, R: [50, -40], L: [60, -20], FF: [.26, 0], FB: [-.3, 0], f: 'shock', e: 's' },                  // sees Red coming
+  { t: 7.25, hx: 478, h: .55, lean: .55, bend: 70, R: [50, 70], L: [40, 80], FF: [.26, 0], FB: [-.35, 0], f: 'ouch', e: 'o' },             // caught in the bear hug (bent over)
+  { t: 7.7, hx: 505, h: .55 , lean: .6, e: 'l' },
+  { t: 7.95, hx: 560, h: .8, air: 40, lean: -.3, rot: -.9, R: [-20, -90], L: [-40, -60], FF: [.2, .5], FB: [-.2, .5], f: 'shock', e: 'o' },     // lifted
+  { t: 8.35, hx: 800, air: 300, rot: -2 * PI * 1.0, h: .9, R: [-30, -50], L: [-50, -30], FF: [.4, .7], FB: [-.3, .8], e: 's' },              // thrown, tumbling
+  { t: 8.85, hx: 1000, air: 0, h: .3, rot: -PI / 2 - 2 * PI, lean: 0, bend: 0, R: [10, 120], L: [-30, -95], FF: [0, 0], FB: [.22, .55], f: 'ko', e: 'i' },   // lands on his back
+  { t: 9.4, hx: 1062, h: .3, e: 'o' },
+  { t: 9.7, hx: 1062, air: 90, rot: 0, h: .9, R: [40, -60], L: [30, -80], FF: [.3, .3], FB: [-.2, .3], lean: .1, f: 'grin', e: 's' },        // springs up
+  { t: 9.78, fd: -1 },
+  { t: 10.0, ...BG, hx: 1060, air: 0, fd: -1 },
+  // Red's haymaker: Blue ducks under it, then sprints off-screen (speed phase)
+  { t: 10.12, hx: 1060, h: .84, lean: .02, R: [60, -50], L: [40, -50], f: 'shock', e: 's' },
+  { t: 10.38, hx: 1075, h: .34, lean: .55, bend: 44, R: [45, -35], L: [30, -30], FF: [.4, 0], FB: [-.55, 0], f: 'grin', e: 'o' },
+  { t: 10.62, hx: 1075, e: 'l' },
+  { t: 10.74, hx: 980, h: .5, lean: .9, bend: 30, R: [-70, 30], L: [-60, 40], walk: 1, fw: 0, am: .8, e: 'i' },
+  { t: 11.05, hx: -700, h: .62, lean: .85, walk: 1, fw: 0, e: 'l' },
+  { t: 11.1, fd: 1, hx: -700 },
+  { t: 11.2, hx: -700 },
+  // re-enters from the left at full speed
+  { t: 11.28, hx: -480 },
+  { t: 11.62, hx: 760, h: .66, lean: .75, bend: 30, R: [-60, 30], L: [-50, 40], walk: 1, fw: 0, e: 'o' },
+  { t: 11.75, hx: 790, walk: 0, fw: 1, am: 1, h: .84, lean: .08, bend: 6, R: [78, -30], L: [52, -40], FF: [.3, 0], FB: [-.3, 0], f: 'grin', e: 's' },
+  { t: 12.0, hx: 800, R: [170, -14], lean: .1, e: 'o' },                      // jab
+  { t: 12.14, R: [78, -30], lean: .05, e: 's' },
+  { t: 12.3, hx: 826, L: [168, -10], lean: .14, e: 'o' },                     // cross
+  { t: 12.44, L: [52, -40], lean: .05, e: 's' },
+  { t: 12.7, hx: 872, h: .82, lean: -.18, FF: [.98, .5], FB: [-.3, 0], R: [60, -50], L: [30, -50], e: 'o' },   // high kick
+  { t: 12.95, hx: 830, h: .84, lean: .0, FF: [.5, .2], e: 's', f: 'shock' },
+  // Red grabs him: head-lock and two knees
+  { t: 13.2, hx: 880, h: .6, lean: .55, bend: 70, R: [60, 60], L: [40, 70], FF: [.3, 0], FB: [-.35, 0], f: 'ouch', e: 'o' },
+  { t: 13.55, hx: 884, h: .52, lean: .75, bend: 95, f: 'ko', e: 's' },
+  { t: 13.85, hx: 886, h: .48, lean: .85, bend: 110, e: 's' },
+  { t: 14.1, hx: 860, air: 120, rot: -1.2, h: .8, R: [-30, -50], L: [-50, -30], FF: [.3, .6], FB: [-.3, .7], lean: 0, bend: 0, f: 'shock', e: 'o' },   // flung away
+  { t: 14.5, hx: 700, air: 0, h: .3, rot: -PI / 2, R: [10, 120], L: [-30, -95], FF: [0, 0], FB: [.22, .55], f: 'ko', e: 'i' },              // slides on his back
+  { t: 14.95, hx: 590, e: 'o' },
+  // picks up the staff
+  { t: 15.2, hx: 585, rot: -.6, h: .42, lean: .3, R: [60, 100], L: [30, 110], FF: [.3, 0], FB: [-.3, 0], f: 'grin', e: 's' },
+  { t: 15.5, hx: 585, rot: 0, h: .86, lean: .08, bend: 8, R: [85, -62], L: [42, -62], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 'o' },
+  { t: 15.9, hx: 590, bob: .02, R: [85, -62], L: [42, -62], e: 's' },
+  { t: 16.1, hx: 600, h: .8, lean: .02, R: [85, -62], L: [42, -62], e: 's' },         // parry with the staff
+  { t: 16.45, hx: 610, h: .44, lean: .55, bend: 40, R: [92, 118], L: [52, 108], FF: [.96, 0], FB: [-.5, 0], f: 'grin', e: 'o' },   // low staff sweep
+  { t: 16.75, hx: 560, h: .86, lean: -.1, bend: 0, R: [60, -40], L: [40, -50], FF: [.3, .3], FB: [-.2, .4], air: 50, e: 's' },      // hops back
+  { t: 17.0, hx: 440, h: .5, lean: .5, bend: 30, air: 0, R: [-30, 40], L: [30, -40], FF: [.34, 0], FB: [-.55, 0], f: 'neutral', e: 'i' },   // coils
+  { t: 17.6, hx: 440, e: 'l' },
+  { t: 17.8, hx: 720, h: .62, air: 60, lean: 1.1, bend: 20, R: [172, -10], L: [100, 20], FF: [.3, .3], FB: [-.9, .4], f: 'grin', e: 'o' },   // lunge: staff thrust
+  { t: 18.5, hx: 770, air: 0, h: .86, lean: -.05, bend: 0, R: [92, -155], L: [60, -150], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 's' },   // victory
+  { t: 19.2, bob: .04, e: 's' },
+];
+const RK = [
+  { t: 0, hx: 1450, walk: 1, fw: 0, am: 0, h: 1, bob: 0, fd: -1 }, { t: 1.7, hx: 900, e: 'l' },
+  { t: 2.0, ...RG, hx: 900 },
+  { t: 2.5, h: .78 },
+  { t: 2.8, h: .74, bend: 36, lean: .16, R: [60, -20], L: [40, -30], FF: [.34, 0], FB: [-.32, 0], f: 'shock' },                              // braces
+  { t: 3.02, hx: 892, h: .74, R: [64, 24], L: [52, 40], bend: 34, f: 'shock', e: 'o' },                                                    // forearms up: blocks the knee
+  { t: 3.34, hx: 826, h: .72, e: 'o' },                                                                                                      // slides back
+  { t: 3.62, hx: 826, h: .8, R: [60, -30], L: [40, -34], f: 'grin', e: 's' },
+  { t: 3.85, hx: 828, h: .64, lean: -.1, bend: 4, R: [-60, -10], L: [-40, -20], FF: [.3, 0], FB: [-.5, 0], f: 'neutral', e: 's' },          // wind-up for the charge
+  { t: 4.12, hx: 650, h: .6, lean: .55, bend: 78, R: [70, 50], L: [50, 60], FF: [.4, 0], FB: [-.6, 0], f: 'grin', e: 'i' },                  // shoulder charge
+  { t: 4.42, hx: 430, h: .58, lean: .6, bend: 84, e: 'o' },
+  { t: 4.85, hx: 378, h: .7, lean: .35, bend: 50, R: [40, 30], L: [30, 40], f: 'shock', e: 'o' },                                           // overshoots, skids
+  { t: 5.0, fd: -1 },
+  { t: 5.12, fd: 1, hx: 370, h: .8, lean: .1, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], e: 's' },                  // turns to face Blue...
+  { t: 5.38, hx: 372, h: .78, f: 'shock', e: 's' },
+  { t: 5.52, hx: 350, air: 60, rot: -.9, h: .8, R: [-30, -50], L: [-30, -30], FF: [.2, .5], FB: [-.2, .4], f: 'ouch', e: 'o' },                // ...and is swept off his feet
+  { t: 5.85, hx: 300, air: 0, h: .3, rot: -PI / 2, R: [10, 120], L: [-30, -95], FF: [0, 0], FB: [.22, .55], f: 'ko', e: 'i' },                  // flat on his back
+  { t: 6.1, hx: 288, e: 'o' },
+  { t: 6.55, h: .42, rot: -.5, lean: .2, bend: 30, R: [60, 100], L: [30, 110], FF: [.3, 0], FB: [-.3, 0], f: 'neutral', hx: 300, e: 's' },      // sits up
+  { t: 6.95, h: .8, rot: 0, lean: .35, bend: 60, R: [60, 20], L: [40, 30], hx: 330, f: 'grin', e: 's' },                                    // up and ready to charge
+  { t: 7.1, hx: 380, h: .62, lean: .6, bend: 84, R: [70, 60], L: [60, 70], FF: [.4, 0], FB: [-.6, 0], e: 'i' },                               // bear-hug charge
+  { t: 7.25, hx: 462, h: .6, lean: .8, bend: 92, R: [-70, 50], L: [-50, 60], e: 'o' },
+  { t: 7.7, hx: 490, h: .6, e: 'l' },
+  { t: 7.95, hx: 520, h: .96, lean: -.2, bend: -10, R: [50, -120], L: [50, -110], FF: [.2, 0], FB: [-.3, 0], f: 'grin', e: 'o' },            // heaves him up and throws
+  { t: 8.4, hx: 560, h: .86, lean: .25, bend: 10, R: [90, -50], L: [60, -40], f: 'grin', e: 's' },
+  { t: 9.0, hx: 640, h: .8, lean: .12, bend: 28, R: [70, -26], L: [48, -34], fw: 0, walk: 1, am: .5, f: 'neutral', e: 's' },
+  { t: 10.0, hx: 880, walk: 1, e: 'l' },
+  // haymaker (Blue ducks it), then Red turns to look for Blue
+  { t: 10.12, hx: 890, walk: 0, fw: 1, am: 1, h: .78, lean: -.12, bend: 20, R: [-60, -60], L: [48, -34], FF: [.3, 0], FB: [-.3, 0], f: 'grin', e: 's' },
+  { t: 10.34, hx: 925, h: .72, lean: .32, bend: 56, R: [176, -8], L: [30, -30], FF: [.5, 0], FB: [-.45, 0], e: 'o' },
+  { t: 10.62, hx: 965, h: .72, lean: .5, bend: 70, R: [60, 40], L: [20, 40], f: 'shock', e: 's' },
+  { t: 10.95, hx: 962, h: .8, lean: .1, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], fd: 1, e: 's' },
+  { t: 11.1, fd: -1, hx: 958, f: 'shock', e: 's' },
+  { t: 11.6, hx: 956, f: 'shock', e: 's' },
+  { t: 11.9, hx: 956, f: 'neutral', e: 's' },
+  { t: 12.0, hx: 976, lean: -.1, bend: 12, R: [30, -10], L: [20, -30], f: 'ouch', e: 'o' },                         // jab lands
+  { t: 12.3, hx: 1010, lean: -.2, bend: 8, f: 'ouch', e: 'o' },                                                      // cross lands
+  { t: 12.7, hx: 1085, h: .78, lean: -.42, bend: -6, R: [-20, 40], L: [-10, 30], f: 'ouch', e: 'o' },                // high kick sends him back
+  { t: 13.0, hx: 1085, h: .76, lean: .1, bend: 30, R: [60, 0], L: [40, 10], f: 'grin', e: 's' },
+  { t: 13.2, hx: 958, h: .62, lean: .55, bend: 72, R: [78, 14], L: [70, 24], FF: [.3, 0], FB: [-.4, 0], f: 'grin', e: 'o' },   // lunges and grabs
+  { t: 13.52, hx: 960, FF: [.55, .62], e: 'o' },                                                                      // knee 1
+  { t: 13.68, FF: [.3, 0], e: 's' },
+  { t: 13.85, FF: [.55, .62], e: 'o' },                                                                               // knee 2
+  { t: 14.05, hx: 940, h: .9, lean: -.2, bend: -8, R: [80, -50], L: [70, -60], FF: [.28, 0], FB: [-.3, 0], e: 'o' },    // throws him
+  { t: 14.4, hx: 930, h: .84, lean: .28, bend: 40, R: [60, 0], L: [40, 10], bob: .03, f: 'grin', e: 's' },
+  { t: 14.6, hx: 930, fw: 0, walk: 1, am: .5, R: [60, 0], L: [40, 10], e: 's' },
+  { t: 15.45, hx: 820, walk: 1, e: 'l' },
+  { t: 15.6, hx: 815, walk: 0, fw: 1, am: 1, h: .8, lean: .12, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], f: 'grin', e: 's' },
+  { t: 15.9, hx: 815, h: .76, lean: -.05, R: [-30, -50], L: [48, -34], bend: 20, e: 's' },
+  { t: 16.1, hx: 835, h: .72, lean: .3, bend: 50, R: [174, -10], L: [30, -30], FF: [.5, 0], FB: [-.45, 0], e: 'o' },        // straight punch into the staff
+  { t: 16.3, hx: 830, h: .74, e: 's' },
+  { t: 16.45, hx: 828, e: 'l' },
+  { t: 16.62, hx: 890, air: 70, rot: -.55, h: .8, lean: 0, bend: 0, R: [-40, -40], L: [-30, -20], FF: [.2, .4], FB: [-.2, .3], f: 'ouch', e: 'o' },   // legs swept
+  { t: 16.9, hx: 930, air: 0, rot: 0, h: .78, lean: .1, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], f: 'shock', e: 's' },
+  { t: 17.4, hx: 930, f: 'grin', bob: .012, e: 's' },
+  { t: 17.78, hx: 925, h: .8, R: [62, -78], L: [54, -64], e: 's' },
+  { t: 17.9, hx: 1000, air: 90, rot: -1.1, h: .85, lean: -.2, bend: -10, R: [-40, -50], L: [-30, -40], FF: [.2, .5], FB: [-.2, .4], f: 'ouch', e: 'o' },   // blown away
+  { t: 18.35, hx: 1160, air: 0, h: .3, rot: -PI / 2, lean: 0, bend: 0, R: [10, 120], L: [-30, -95], FF: [0, 0], FB: [.22, .55], f: 'ko', e: 'i' },
+  { t: 18.7, hx: 1190, e: 'o' },
+];
+const CKB = compileKeys(BK), CKR = compileKeys(RK);
+const KEYS = { blue: CKB, red: CKR };
+
+/* contacts: every hit/block really lands (checked by tools/test-fight.js). t = animation time of contact */
+const CONTACTS = [
+  { t: 3.02, att: 'blue', def: 'red', limb: 'leg1', res: 'block', dmg: 2, hs: .05, w: 'BLOCK' },
+  { t: 5.36, att: 'blue', def: 'red', limb: 'leg1', res: 'hit', dmg: 14, hs: .09, w: 'SWEEP!', tgt: 'legs' },
+  { t: 7.3, att: 'red', def: 'blue', limb: 'armR', res: 'block', dmg: 8, hs: .07, w: 'GRAB!' },
+  { t: 12.0, att: 'blue', def: 'red', limb: 'armR', res: 'hit', dmg: 8, hs: .06, w: 'POW!' },
+  { t: 12.3, att: 'blue', def: 'red', limb: 'armL', res: 'hit', dmg: 9, hs: .06, w: 'WHAM!' },
+  { t: 12.7, att: 'blue', def: 'red', limb: 'leg1', res: 'hit', dmg: 12, hs: .09, w: 'KICK!' },
+  { t: 13.52, att: 'red', def: 'blue', limb: 'leg1', res: 'hit', dmg: 12, hs: .09, w: 'KNEE!' },
+  { t: 13.85, att: 'red', def: 'blue', limb: 'leg1', res: 'hit', dmg: 14, hs: .1, w: 'KNEE!!' },
+  { t: 16.1, att: 'red', def: 'blue', limb: 'armR', res: 'block', dmg: 2, hs: .05, w: 'BLOCK' },
+  { t: 16.45, att: 'blue', def: 'red', limb: 'armR', res: 'hit', dmg: 12, hs: .09, w: 'SWEEP!', tgt: 'legs' },
+  { t: 17.8, att: 'blue', def: 'red', limb: 'armR', res: 'hit', dmg: 45, hs: 1.0, w: 'K.O.!!', ko: true },
+].sort((a, b) => a.t - b.t);
+let acc = 0; CONTACTS.forEach(c => { c.c = c.t; c.rc = c.t + acc; acc += c.hs; });
+const animTime = t => { let a = t; CONTACTS.forEach(c => { a -= Math.min(Math.max(t - c.rc, 0), c.hs); }); return a; };
+const realTime = a => { let r = a; CONTACTS.forEach(c => { if (a > c.c) r += c.hs; }); return r; };
+const hpAt = (w, a) => 100 - CONTACTS.filter(c => c.def === w && c.c <= a).reduce((s, c) => s + c.dmg * smooth((a - c.c) / .2), 0);
+const optsOf = (who, at, t) => poseOpts(poseAt(KEYS[who], at), t === undefined ? at : t, STYLE[who]);
+
+/* ===== drawing ===== */
+function backdrop(cx, t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a1b4d'); g.addColorStop(.45, '#c0457a'); g.addColorStop(.75, '#ff9a5a'); g.addColorStop(1, '#ffd08a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(640 - cx * .02, 330, 130, 0, 7); ctx.fill();
+  [[.05, '#6a2f6b', 400, 90], [.1, '#4a2459', 440, 70], [.18, '#2e1a44', 480, 55]].forEach(([par, col, base, amp], li) => {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H); for (let x = -50; x <= W + 50; x += 40) { const wx = x + cx * par; ctx.lineTo(x, base - amp * (.5 + .5 * Math.sin(wx * .006 + li * 2)) - amp * .4 * Math.sin(wx * .017 + li)); } ctx.lineTo(W, H); ctx.fill(); });
+}
+function arena(cx, t) {   // far crowd, torii gates, lanterns, petals (parallax)
+  ctx.save(); ctx.fillStyle = '#1b1030';
+  for (let i = -3; i < 40; i++) { const wx = i * 46, x = wx - cx * .24 % 1840; const px = ((x % 1840) + 1840) % 1840 - 200; const hh = 22 + rnd(i) * 14, bob = Math.abs(Math.sin(t * 3 + i * 1.3)) * (t > 2.1 ? 8 : 2);
+    ctx.beginPath(); ctx.arc(px, 505 - bob - hh, 13, 0, 7); ctx.fill(); ctx.fillRect(px - 14, 505 - bob - hh + 10, 28, hh + 40); }
+  ctx.restore();
+  const gx = 470 - (cx * .12) % 1400; for (let k = 0; k < 2; k++) { const x = ((gx + k * 1100) % 2200 + 2200) % 2200 - 400;
+    ctx.fillStyle = '#d6322e'; ctx.fillRect(x - 130, 330, 26, 220); ctx.fillRect(x + 104, 330, 26, 220); ctx.fillRect(x - 175, 300, 350, 28); ctx.fillRect(x - 150, 350, 300, 16);
+    ctx.fillStyle = '#1b1030'; ctx.fillRect(x - 185, 292, 370, 12); }
+  for (let i = 0; i < 6; i++) { const x = ((i * 260 - cx * .5 % 1560) % 1560 + 1560) % 1560 - 150, sw = Math.sin(t * 1.5 + i) * 4;
+    ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + sw, 120); ctx.stroke();
+    ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.ellipse(x + sw, 150, 26, 34, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd96a'; ctx.fillRect(x + sw - 12, 112, 24, 8); ctx.fillRect(x + sw - 12, 180, 24, 8);
+    ctx.fillStyle = 'rgba(255,230,150,.18)'; ctx.beginPath(); ctx.arc(x + sw, 150, 70, 0, 7); ctx.fill(); }
+}
+function petals(t) { for (let i = 0; i < 26; i++) { const sp = 40 + rnd(i) * 50, x = ((rnd(i + 9) * 1500 - t * sp * 1.4) % 1500 + 1500) % 1500 - 110, y = ((rnd(i + 3) * 800 + t * sp) % 800);
+  ctx.fillStyle = 'rgba(255,200,215,.8)'; ctx.save(); ctx.translate(x, y); ctx.rotate(t * 2 + i); ctx.scale(1, .55); ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.fill(); ctx.restore(); } }
+function floor(cx) {
+  const g = ctx.createLinearGradient(0, GY, 0, GY + 200); g.addColorStop(0, '#5a3a30'); g.addColorStop(1, '#2b1a1a'); ctx.fillStyle = g; ctx.fillRect(cx - 3600, GY, 7200, 400);
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; for (let i = -34; i <= 34; i++) { const x = Math.round(cx / 120) * 120 + i * 120; ctx.beginPath(); ctx.moveTo(x, GY); ctx.lineTo(x + (x - cx) * .5, GY + 300); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(cx - 3600, GY, 7200, 3);
+}
+function star(x, y, r1, r2, n, rot) { ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r2 : r1, a = rot + i * PI / n; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
+function outlined(txt, x, y, size, fill, rot = 0, sc = 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.font = `900 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  ctx.lineWidth = size * .18; ctx.strokeStyle = '#1b1020'; ctx.strokeText(txt, 0, 0); ctx.fillStyle = fill; ctx.fillText(txt, 0, 0); ctx.restore(); }
+const HY = { jab: 215, cross: 250, upper: 175, kick: 320, flykick: 285, haymaker: 235 }, WORDS = { jab: 'POW!', cross: 'WHAM!', upper: 'BAM!!', kick: 'KICK!', flykick: 'BOOM!!', haymaker: 'SMASH!' };
+function drawBar(x, w, who, a, right) {
+  const hp = Math.max(0, hpAt(who, a)), trail = Math.max(0, hpAt(who, a - .5)); ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(x - 6, 30, w + 12, 46, 14); ctx.fill();
+  const bar = (v, col) => { const ww = w * v / 100; ctx.fillStyle = col; rr(right ? x + w - ww : x, 36, Math.max(0, ww), 34, 10); ctx.fill(); };
+  bar(trail, '#ffe27a'); bar(hp, hp > 50 ? '#3ddc84' : hp > 25 ? '#ffb020' : '#ff4040');
+  ctx.fillStyle = '#fff'; ctx.font = `900 26px ${FONT}`; ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(who.toUpperCase(), right ? x + w : x, 108);
+}
+let last = {};
+function sample(who, at) {   // run the rig without drawing: world positions of hands/feet/head at an animation time
+  const g = ctx.globalAlpha, ik = window.__ik; ctx.globalAlpha = 0; window.__ik = null; const r = stick(optsOf(who, at), at); ctx.globalAlpha = g; window.__ik = ik; return r; }
+const DUSTS = [[4.72, 'blue', 0], [5.85, 'red', 0], [4.85, 'red', 60], [8.85, 'blue', 0], [9.4, 'blue', 40], [10.74, 'blue', 0], [14.5, 'blue', 0], [14.95, 'blue', 60], [18.35, 'red', 0], [16.62, 'red', 0], [17.4, 'blue', 0]];   // [animation time, who, x offset] ground puffs
+const EVENTS = [];
+function frame(t) {
+  const at = animTime(t); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+  const mid = a => { const b = poseAt(CKB, a).hx, r = poseAt(CKR, a).hx, w = track(CAMW, a); return (b + r) / 2 + (w > 0 ? w * (r - (b + r) / 2) : -w * (b - (b + r) / 2)); }; let cx = 0; for (let k = 0; k < 7; k++) cx += mid(at - k * .05) / 7;
+  const z = track(CAMZ, at) * .72; let sh = 0; CONTACTS.forEach(c => { const dt = t - c.rc; if (dt > 0 && dt < 1) sh += (c.hs >= .1 ? 20 : 8) * Math.exp(-dt * 9) * Math.sin(t * 70); });
+  backdrop(cx, t); arena(cx, t);
+  ctx.save(); ctx.translate(640 + sh, 470 + sh * .5); ctx.scale(z, z); ctx.translate(-cx, -400);
+  floor(cx);
+  // motion arcs: tapered trails behind fast hands/feet (tracked from the rig itself)
+  ['blue', 'red'].forEach(w => ['armR', 'armL', 'leg1', 'leg-1'].forEach(L => {
+    const pts = []; for (let k = 0; k <= 6; k++) pts.push(sample(w, at - k * .018).ends[L]); const v = Math.hypot(pts[0].x - pts[3].x, pts[0].y - pts[3].y) / .054; if (v < 1100) return;
+    const a = clamp((v - 1100) / 1400); ctx.lineCap = 'round'; for (let k = 0; k < 6; k++) { ctx.strokeStyle = (w === 'blue' ? 'rgba(80,110,230,' : 'rgba(210,50,50,') + (.5 * a * (1 - k / 6)) + ')'; ctx.lineWidth = 16 * (1 - k / 7); ctx.beginPath(); ctx.moveTo(pts[k].x, pts[k].y); ctx.lineTo(pts[k + 1].x, pts[k + 1].y); ctx.stroke(); } }));
+  // after-images of the fast fighter
+  ['blue', 'red'].forEach(w => { const o = optsOf(w, at), p = optsOf(w, at - .06), sp = Math.abs(o.x - p.x) / .06; if (sp < 900) return;
+    const ik0 = window.__ik; window.__ik = null; for (let k = 1; k <= 2; k++) { ctx.globalAlpha = .22 / k; stick(optsOf(w, at - k * .05), t); } ctx.globalAlpha = 1; window.__ik = ik0; });
+  const B = optsOf('blue', at, t), R = optsOf('red', at, t); last = { at };
+  last.blue = stick(B, t); last.red = stick(R, t);
+  // bo staff: Blue picks it up at 15.3 (spark) and keeps it in both hands
+  const stf = at > 15.3 && at < 19.5 ? smooth((at - 15.3) / .12) : 0;
+  if (stf > 0) { const hR = last.blue.ends.armR, hL = last.blue.ends.armL; let dx = hR.x - hL.x, dy = hR.y - hL.y, dl = Math.hypot(dx, dy); if (dl < 8) { dx = 1; dy = 0; dl = 1; } const ux = dx / dl, uy = dy / dl, L1 = 150 * stf, L2 = 170 * stf;
+    ctx.lineCap = 'round'; [['#1b1020', 17], ['#c98a4b', 10]].forEach(([c, w]) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(hL.x - ux * L2, hL.y - uy * L2); ctx.lineTo(hR.x + ux * L1, hR.y + uy * L1); ctx.stroke(); });
+    ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 11; [[-L2, -L2 + 22, hL], [L1 - 22, L1, hR]].forEach(([a0, a1, h]) => { ctx.beginPath(); ctx.moveTo(h.x + ux * a0, h.y + uy * a0); ctx.lineTo(h.x + ux * a1, h.y + uy * a1); ctx.stroke(); });
+    const dtw = t - realTime(15.3); if (dtw > 0 && dtw < .4) { ctx.fillStyle = `rgba(255,240,180,${1 - dtw / .4})`; star(hR.x + ux * L1, hR.y + uy * L1, 60 * (1 + dtw * 2), 12, 8, dtw * 8); ctx.fill(); } }
+  // "!" over Red's head when he loses sight of Blue
+  { const a0 = realTime(11.05), dt = t - a0; if (dt > 0 && dt < .8) outlined('!', last.red.hc.x - 10, last.red.hc.y - 105 - Math.sin(dt * 14) * 6, 90, '#ffe27a', 0, easeOutBack(dt / .15)); }
+  // long horizontal speed bands (fast sprint / dash)
+  ['blue', 'red'].forEach(w => { const o = last[w], sp = (optsOf(w, at).x - optsOf(w, at - .05).x) / .05, k = clamp((Math.abs(sp) - 600) / 1500); if (k < .05) return; const dir = Math.sign(sp);
+    for (let i = 0; i < 16; i++) { const yy = o.hip.y - 150 + rnd(i + (w === 'blue' ? 0 : 50)) * 300, len = (300 + rnd(i + 9) * 900) * k, off = 40 + rnd(i + 3) * 60;
+      ctx.strokeStyle = (w === 'blue' ? 'rgba(47,123,255,' : 'rgba(255,59,78,') + (.5 * k) + ')'; ctx.lineWidth = 2 + rnd(i + 7) * 5 * k; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(o.hip.x - dir * off, yy); ctx.lineTo(o.hip.x - dir * (off + len), yy); ctx.stroke(); } });
+  // impacts at the attacker's limb tip
+  CONTACTS.forEach(c => { const dur = c.ko ? 1.8 : .6, dt = t - c.rc; if (dt < 0 || dt > dur) return; const e = sample(c.att, c.c).ends[c.limb], x = e.x, y = e.y, k = Math.min(1, dt / .6), big = c.hs >= .09, blk = c.res === 'block';
+    if (c.ko) { for (let r = 0; r < 4; r++) { const q = dt - r * .12; if (q < 0) continue; ctx.strokeStyle = r % 2 ? `rgba(255,255,255,${Math.max(0, 1 - q / 1.2)})` : `rgba(90,130,255,${Math.max(0, 1 - q / 1.2)})`; ctx.lineWidth = 22 - r * 4; ctx.beginPath(); ctx.arc(x, y, 60 + q * 900, 0, 7); ctx.stroke(); } }
+    ctx.save(); ctx.globalAlpha = c.ko ? Math.max(0, 1 - dt / dur) : 1 - k * k;
+    if (!blk) { const gr = ctx.createRadialGradient(x, y, 0, x, y, 260 * (.5 + k)); gr.addColorStop(0, 'rgba(255,60,40,.8)'); gr.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 260 * (.5 + k), 0, 7); ctx.fill();
+      ctx.strokeStyle = '#ff3b2a'; ctx.lineWidth = 5; for (let i = 0; i < 12; i++) { const a = i * PI / 6 + c.c, r0 = 60 + k * 90, r1 = r0 + 50 + rnd(i) * 60 * (big ? 1.6 : 1); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); ctx.stroke(); } }
+    ctx.fillStyle = blk ? '#7fd1ff' : '#fff7c2'; star(x, y, (blk ? 40 : big ? 110 : 70) * (.6 + k), (blk ? 16 : 40) * (.6 + k), blk ? 6 : 9, c.c * 3); ctx.fill();
+    ctx.fillStyle = blk ? '#2f7bff' : '#ff5a2a'; star(x, y, (blk ? 22 : big ? 70 : 46) * (.6 + k), (blk ? 9 : 22), blk ? 6 : 9, c.c * 3 + .3); ctx.fill();
+    if (big) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 8 * (1 - k); ctx.beginPath(); ctx.arc(x, y, 40 + k * 260, 0, 7); ctx.stroke(); }
+    ctx.restore(); outlined(c.w, x, y - 110 - k * 30, blk ? 34 : big ? 70 : 52, blk ? '#7fd1ff' : '#ffe27a', (c.c % 1 - .5) * .5, easeOutBack(dt / .12)); });
+  // dust puffs
+  DUSTS.forEach(([a0, w, dx]) => { const dt = t - realTime(a0); if (dt < 0 || dt > .7) return; const x = sample(w, a0).hip.x + dx, k = dt / .7;
+    for (let i = 0; i < 7; i++) { const d = (i - 3) * 38 * (.4 + k), r = 14 + 26 * k + i % 3 * 5; ctx.fillStyle = `rgba(255,235,210,${.55 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + d, GY - 8 - k * 24 * (i % 2 + 1), r, 0, 7); ctx.fill(); } });
+  ctx.restore();
+  CONTACTS.forEach(c => { const dt = t - c.rc; if (c.hs >= .09 && dt > 0 && dt < .25) { ctx.fillStyle = `rgba(255,255,255,${.5 * Math.exp(-dt * 16)})`; ctx.fillRect(0, 0, W, H); ctx.fillStyle = `rgba(255,30,30,${.22 * Math.exp(-dt * 7)})`; ctx.fillRect(0, 0, W, H); } });
+  const vg = ctx.createRadialGradient(640, 360, 300, 640, 360, 800); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  drawBar(40, 500, 'blue', at, false); drawBar(740, 500, 'red', at, true); outlined('VS', 640, 70, 44, '#fff');
+  if (t > .9 && t < 2.1) outlined('SPEED  vs  STRENGTH', 640, 695, 74, '#ffffff', 0, easeOutBack((t - .9) / .3));
+  if (t >= 2.1 && t < 3.1) outlined('FIGHT!', 640, 698, 104, '#ffe27a', Math.sin(t * 40) * .02, easeOutBack((t - 2.1) / .25));
+  const tk = realTime(17.8) + 1.0 + .25, tw = tk + 1.7; if (t > tk && t < tw) outlined('K.O.!', 640, 700, 130, '#ff3b4e', -.06, easeOutBack((t - tk) / .35));
+  if (t > tw) outlined('BLUE WINS!', 640, 698, 98, '#7fd1ff', 0, easeOutBack((t - tw) / .4) * (1 + .03 * Math.sin(t * 6)));
+  if (t > tk + .8) for (let i = 0; i < 70; i++) { const sp = 200 + rnd(i) * 260, ts = tk + .8 + rnd(i + 5) * 2, per = 800 / sp; if (t < ts) continue; const q = ((t - ts) / per) % 1;
+    ctx.save(); ctx.translate(rnd(i + 20) * W + Math.sin(t * 3 + i) * 26, -20 + q * 800); ctx.rotate(t * 5 + i); ctx.fillStyle = ['#ff3b4e', '#ffe27a', '#2f7bff', '#3ddc84', '#b46bff'][i % 5]; ctx.fillRect(-7, -4, 14, 8); ctx.restore(); }
+}
+[[2.78, .8, 'blue'], [3.9, .9, 'red'], [4.12, .6, 'blue'], [5.0, .7, 'blue'], [7.95, .8, 'red'], [10.3, 1, 'red'], [10.74, 1, 'blue'], [11.3, 1, 'blue'], [11.98, .6, 'blue'], [12.28, .6, 'blue'], [12.66, .9, 'blue'], [14.05, .8, 'red'], [16.05, .6, 'red'], [16.4, .7, 'blue'], [16.7, .6, 'red'], [17.6, 1, 'blue']]
+  .forEach(([a, v, w]) => EVENTS.push({ t: realTime(a), type: 'whoosh', v, p: 0, who: w }));
+CONTACTS.forEach(c => EVENTS.push({ t: c.rc, type: c.res, v: c.ko ? 1.8 : c.hs >= .09 ? 1 : .7, p: 0, who: c.def }));
+[[4.72, .5, 'blue'], [5.85, 1, 'red'], [8.85, 1.2, 'blue'], [14.5, 1, 'blue'], [18.35, 1.2, 'red']].forEach(([a, v, w]) => EVENTS.push({ t: realTime(a), type: 'land', v, p: 0, who: w }));
+EVENTS.push({ t: realTime(15.3), type: 'whoosh', v: 1, p: 0, who: 'blue' }, { t: realTime(15.3) + .08, type: 'block', v: .7, p: 0, who: 'blue' }, { t: 2.1, type: 'bell', p: 0 }, { t: realTime(17.8) + 1.0, type: 'ko', p: 0 }, { t: realTime(17.8) + 1.0 + 1.95, type: 'win', p: 0 });
+window.renderAt = s => { frame(s); }; window.__last = () => last; window.realTime = realTime; window.animTime = animTime; window.EVENTS = EVENTS;
+window.CONTACTS = CONTACTS.map(c => ({ rc: c.rc, c: c.c, att: c.att, def: c.def, k: c.limb, res: c.res, limb: c.limb, tgt: c.tgt })); window.MISSES = [{ rc: realTime(10.34), att: 'red', def: 'blue', k: 'haymaker', limb: 'armR' }];
+const CAMZ = [[0, .62], [.5, .62], [1.9, 1.2], [13.9, 1.2], [14.3, 1.1], [17.2, 1.1], [17.9, 1.55], [18.4, 1.5], [19.8, 1.15], [99, 1.15]];
+const CAMW = [[0, 0], [10.3, 0], [10.7, 1], [11.5, 1], [11.9, 0], [99, 0]];
+let t = 0, playing = true, prev = performance.now(); const scrub = document.getElementById('scrub'), label = document.getElementById('time'), btn = document.getElementById('play');
+btn.onclick = () => { playing = !playing; btn.textContent = playing ? 'Pause' : 'Play'; }; scrub.oninput = () => { t = +scrub.value; frame(t); label.textContent = t.toFixed(1) + 's'; };
+(function loop(n) { if (playing) { t = (t + (n - prev) / 1000) % DUR; scrub.value = t; label.textContent = t.toFixed(1) + 's'; } prev = n; frame(t); requestAnimationFrame(loop); })(prev);
+</script></body></html>
