@@ -62,3 +62,17 @@ plus colour tracking of the blue/red figures (position, area, frame-to-frame cha
 - ~14 beats following the reference structure: walk-in, dash + flying knee, shoulder charge, sidestep flip, sweep, grab + throw, kip-up, speed dash off-screen, clinch + knees, slide, finale freeze with red burst, quiet ending.
 - Effects: crescent arc smears from tracked limb paths, after-images, full-width speed bands, dust puffs, "!" mark, finale rings.
 - Verification: pose test (joint pops, reach), contact test (every hit lands), and contact-sheet review at 8 fps like this analysis.
+
+## v5 self-analysis vs references (motion-energy, 10 Hz frame differencing)
+
+| clip | fps | mean | still frames (<0.3) | burst max |
+|---|---|---|---|---|
+| flipaclip ref | 13 | 3.8 | 32% | 12.7 |
+| sticknodes ref | 24 | 5.1 | 24% | 26.1 |
+| our v5 | 60 (blurred) | 6.7 | 0% | 47.7 |
+
+Finding: references alternate **holds (24-32% near-still) with sharp bursts**; v5 never stops moving
+(constant idle sway, continuous blends), so it reads as smooth but "floaty". Fix list for v6:
+add 0.15-0.3 s anticipation holds before each strike, freeze/hold on impact (longer hit-stop),
+remove idle sway between beats, make bursts faster (fewer in-between frames), and let key
+poses read clearly (the references are strong silhouettes, not smooth interpolation).
