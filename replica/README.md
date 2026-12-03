@@ -14,3 +14,9 @@ Open `index.html` to play it live (`?rig` shows the rig-only version).
 4. `stickman-fight-rig-only.mp4` shows the fitted skeleton alone: right in the stance/walk shots, rough in the clinches.
 
 Tools: `tools/score.py` (pixel overlap), `tools/compare.js` (render frames), `tools/comps.py` (segmentation).
+
+## Rebuild in progress (code-made version of this fight)
+- `tools/rig2d.py` now uses the measured reference proportions (head r 14, torso 34, legs 2x25, round hands/feet).
+- `data/fit3.json` = refit of frames 44-70 (mean silhouette IoU 0.77; single figure ~0.9, fighter entering/clash 0.45-0.8).
+- `rig-vs-reference-frames44-70.mp4` = reference (left) vs rig only (right).
+- The exact replica now uses pure vector trace (no rig frames) because the rig geometry changed; the old rig-only video was removed.
