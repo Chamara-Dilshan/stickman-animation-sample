@@ -144,3 +144,12 @@ See `docs/ANALYSIS-reference-videos.md`. What changed compared with v3:
 - Choreography of ~22 beats: dash + flying knee into a block, shoulder charge, hop-over, ground sweep, bear-hug and throw, kip-up, haymaker ducked, off-screen sprint with speed band, "!" mark, 3-hit combo, head-lock + 2 knees + throw, staff pick-up, parry, staff sweep, coil, dash thrust, **1 s hit-stop finale** with red burst, ring wipe, zoom; held victory beat.
 - Effects: tracked motion arcs behind fast limbs, after-images, full-width speed bands, dust puffs, impact glow (positions come from the rig itself).
 - Tests: `tools/test-fight.js` now supports `tgt:'legs'` (sweeps) and passes 11/11 contacts + the haymaker miss; `tools/test-rig.js` now measures joints relative to their root (a fighter crossing the screen is not a "pop"). Remaining flagged swings (4) are genuine fast haymaker/sprint arm motions up to ~165 px/frame. `tools/sheet.js` renders an animation-time contact sheet for reviewing poses.
+
+## 14. Fight v5: making the motion feel real (found by measuring, not guessing)
+Measured with the new world-space foot test in `tools/test-rig.js`: in v4 **13-38 % of the frames in which a foot touched the floor, that foot was sliding** (up to 218 px in one frame). That "ice-skating" is what makes rig animation look fake next to hand/mocap-style references.
+- **Foot planting** (`buildFootTable` in `lib/stickman-pose.js`): a foot that is on the floor keeps its world position; when the body moves away (reach limit or the pose asks for a different stance) it STEPS with a short lift arc. Airborne, rotated (lying), gait and intentional slides (`sl:1`) are exempt. Result: sliding frames dropped to 5-11 % (the rest are the blend from walk to stance, intentional slides and the off-screen sprint).
+- **Facing bug fixed**: the gait phase ran backwards for a fighter walking toward the left; `flip` now carries the facing direction and `sx` only squashes during a turn (turns are ~0.06 s).
+- **Overlapping action**: the torso leans into its own acceleration, the arms trail behind it, the head lags the lean (`poseOpts` with `prev`).
+- **Shoulder protraction** `shx` on punches, **overshoot easing** `'b'` on strikes, wind-up keys before jab / cross / kick.
+- **Camera**: handheld sway and a small zoom punch on every hit.
+- **Motion blur**: `renderBlur` averages sub-frames; render with `BLUR=3 SHUTTER=.7 node tools/render-video.js ... 60` for 60 fps blurred video.

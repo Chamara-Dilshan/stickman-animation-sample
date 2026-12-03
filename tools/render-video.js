@@ -1,5 +1,6 @@
 // Render a page that exposes window.renderAt(seconds) into an MP4 (needs playwright + ffmpeg).
 // usage: node tools/render-video.js <page.html> <out.mp4> [seconds=20] [fps=30] [audio.wav] [query]
+// env BLUR=n renders n sub-frames per frame (motion blur) when the page exposes window.renderBlur(t, n, shutter, fps); SHUTTER=0.6 by default
 const { chromium } = require('playwright'); const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 (async () => {
@@ -9,7 +10,7 @@ const { execFileSync } = require('child_process');
   await p.goto('file://' + path.resolve(page) + query);
   const n = Math.round(sec * fps);
   for (let i = 0; i < n; i++) {                      // exact canvas pixels, not a screenshot
-    const d = await p.evaluate(s => { window.renderAt(s); return document.getElementById('c').toDataURL('image/png'); }, i / fps);
+    const d = await p.evaluate(([s, n, sh, f]) => { if (n > 1 && window.renderBlur) window.renderBlur(s, n, sh, f); else window.renderAt(s); return document.getElementById('c').toDataURL('image/png'); }, [i / fps, +(process.env.BLUR || 1), +(process.env.SHUTTER || .6), +fps]);
     fs.writeFileSync(path.join(dir, `f${String(i).padStart(5, '0')}.png`), Buffer.from(d.split(',')[1], 'base64'));
   }
   await b.close();

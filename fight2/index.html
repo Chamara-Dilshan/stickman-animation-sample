@@ -23,18 +23,18 @@ const BK = [
   { t: 2.45, h: .86, e: 's' },
   { t: 2.58, h: .62, lean: .3, bend: 26, R: [-60, 40], L: [70, -70], FF: [.34, 0], FB: [-.5, 0], bob: 0, f: 'grin' },                 // crouch: anticipation
   { t: 2.8, hx: 388, h: .6 },
-  { t: 3.02, hx: 696, h: .8, air: 45, lean: .02, bend: 0, R: [62, -48], L: [40, -70], FF: [.98, .5], FB: [-.2, .12], e: 'o' },        // flying knee into Red's guard
+  { t: 3.02, hx: 696, h: .8, air: 45, lean: .02, bend: 0, R: [62, -48], L: [40, -70], FF: [.98, .5], FB: [-.2, .12], e: 'b' },        // flying knee into Red's guard
   { t: 3.3, hx: 660, air: 70, lean: -.12, rot: -.3, FF: [.3, .3], FB: [-.2, .3], R: [60, -30], L: [40, -50], f: 'ouch', e: 'o' },        // bounces off
   { t: 3.72, hx: 590, air: 0, rot: 0, h: .62, lean: .25, bend: 18, FF: [.34, 0], FB: [-.5, 0], f: 'neutral', e: 'i' },                     // lands in a crouch
   { t: 3.92, h: .56, lean: .2 },
   { t: 4.12, hx: 585, h: .95, air: 250, lean: .1, bend: 0, R: [30, -80], L: [-20, -80], FF: [.25, .6], FB: [-.1, .75], rot: 0, f: 'grin', e: 'o' },   // hops over Red's charge
   { t: 4.42, hx: 560, air: 200, rot: 2 * PI * .5, FF: [.3, .75], FB: [-.1, .8], e: 's' },
   { t: 4.72, hx: 545, air: 0, h: .62, rot: 2 * PI, lean: .3, FF: [.34, 0], FB: [-.5, 0], e: 'i' },
-  { t: 4.8, rot: 0, hx: 542, h: .62, fd: 1 }, { t: 4.92, fd: -1, hx: 540, h: .6 },
+  { t: 4.8, rot: 0, hx: 542, h: .62, fd: 1 }, { t: 4.86, fd: 1 }, { t: 4.92, fd: -1, hx: 540, h: .6 }, { t: 4.96, sl: 1 },
   // low sweep along the ground
   { t: 5.12, hx: 540, h: .4, lean: .85, bend: 50, R: [40, 70], L: [10, 80], FF: [.96, 0], FB: [-.5, 0], f: 'grin', e: 'o' },
   { t: 5.36, hx: 532, h: .4, e: 'l' },
-  { t: 5.7, hx: 440, h: .6, lean: .2, bend: 10, FF: [.3, 0], FB: [-.4, 0], R: [60, -30], L: [40, -50], f: 'neutral', e: 's' },
+  { t: 5.7, sl: 0, hx: 440, h: .6, lean: .2, bend: 10, FF: [.3, 0], FB: [-.4, 0], R: [60, -30], L: [40, -50], f: 'neutral', e: 's' },
   { t: 6.1, ...BG, hx: 440, h: .9, bob: .025 },
   { t: 6.6, hx: 450 },
   { t: 7.0, hx: 452, h: .78, lean: .0, bend: 10, R: [50, -40], L: [60, -20], FF: [.26, 0], FB: [-.3, 0], f: 'shock', e: 's' },                  // sees Red coming
@@ -59,11 +59,14 @@ const BK = [
   { t: 11.28, hx: -480 },
   { t: 11.62, hx: 760, h: .66, lean: .75, bend: 30, R: [-60, 30], L: [-50, 40], walk: 1, fw: 0, e: 'o' },
   { t: 11.75, hx: 790, walk: 0, fw: 1, am: 1, h: .84, lean: .08, bend: 6, R: [78, -30], L: [52, -40], FF: [.3, 0], FB: [-.3, 0], f: 'grin', e: 's' },
-  { t: 12.0, hx: 800, R: [170, -14], lean: .1, e: 'o' },                      // jab
-  { t: 12.14, R: [78, -30], lean: .05, e: 's' },
-  { t: 12.3, hx: 826, L: [168, -10], lean: .14, e: 'o' },                     // cross
-  { t: 12.44, L: [52, -40], lean: .05, e: 's' },
-  { t: 12.7, hx: 872, h: .82, lean: -.18, FF: [.98, .5], FB: [-.3, 0], R: [60, -50], L: [30, -50], e: 'o' },   // high kick
+  { t: 11.92, R: [52, -20], lean: .03, e: 's' },
+  { t: 12.0, hx: 800, R: [170, -14], lean: .1, shx: 26, e: 'b' },                      // jab
+  { t: 12.14, R: [78, -30], lean: .05, shx: 0, e: 's' },
+  { t: 12.22, L: [40, -32], lean: .02, e: 's' },
+  { t: 12.3, hx: 826, L: [168, -10], lean: .14, shx: 26, e: 'b' },                     // cross
+  { t: 12.44, L: [52, -40], lean: .05, shx: 0, e: 's' },
+  { t: 12.56, lean: -.04, FF: [.3, .12], e: 's' },
+  { t: 12.7, hx: 888, h: .82, lean: -.18, FF: [.98, .5], FB: [-.3, 0], R: [60, -50], L: [30, -50], e: 'b' },   // high kick
   { t: 12.95, hx: 830, h: .84, lean: .0, FF: [.5, .2], e: 's', f: 'shock' },
   // Red grabs him: head-lock and two knees
   { t: 13.2, hx: 880, h: .6, lean: .55, bend: 70, R: [60, 60], L: [40, 70], FF: [.3, 0], FB: [-.35, 0], f: 'ouch', e: 'o' },
@@ -81,8 +84,8 @@ const BK = [
   { t: 16.75, hx: 560, h: .86, lean: -.1, bend: 0, R: [60, -40], L: [40, -50], FF: [.3, .3], FB: [-.2, .4], air: 50, e: 's' },      // hops back
   { t: 17.0, hx: 440, h: .5, lean: .5, bend: 30, air: 0, R: [-30, 40], L: [30, -40], FF: [.34, 0], FB: [-.55, 0], f: 'neutral', e: 'i' },   // coils
   { t: 17.6, hx: 440, e: 'l' },
-  { t: 17.8, hx: 720, h: .62, air: 60, lean: 1.1, bend: 20, R: [172, -10], L: [100, 20], FF: [.3, .3], FB: [-.9, .4], f: 'grin', e: 'o' },   // lunge: staff thrust
-  { t: 18.5, hx: 770, air: 0, h: .86, lean: -.05, bend: 0, R: [92, -155], L: [60, -150], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 's' },   // victory
+  { t: 17.8, hx: 720, h: .62, air: 60, lean: 1.1, bend: 20, R: [172, -10], L: [100, 20], FF: [.3, .3], FB: [-.9, .4], shx: 18, f: 'grin', e: 'b' },   // lunge: staff thrust
+  { t: 18.5, shx: 0, hx: 770, air: 0, h: .86, lean: -.05, bend: 0, R: [92, -155], L: [60, -150], FF: [.28, 0], FB: [-.26, 0], f: 'grin', e: 's' },   // victory
   { t: 19.2, bob: .04, e: 's' },
 ];
 const RK = [
@@ -95,9 +98,10 @@ const RK = [
   { t: 3.62, hx: 826, h: .8, R: [60, -30], L: [40, -34], f: 'grin', e: 's' },
   { t: 3.85, hx: 828, h: .64, lean: -.1, bend: 4, R: [-60, -10], L: [-40, -20], FF: [.3, 0], FB: [-.5, 0], f: 'neutral', e: 's' },          // wind-up for the charge
   { t: 4.12, hx: 650, h: .6, lean: .55, bend: 78, R: [70, 50], L: [50, 60], FF: [.4, 0], FB: [-.6, 0], f: 'grin', e: 'i' },                  // shoulder charge
-  { t: 4.42, hx: 430, h: .58, lean: .6, bend: 84, e: 'o' },
+  { t: 4.42, hx: 430, h: .58, lean: .6, bend: 84, sl: 1, e: 'o' },
   { t: 4.85, hx: 378, h: .7, lean: .35, bend: 50, R: [40, 30], L: [30, 40], f: 'shock', e: 'o' },                                           // overshoots, skids
-  { t: 5.0, fd: -1 },
+  { t: 5.0, fd: -1, sl: 0 },
+  { t: 5.06, fd: -1 },
   { t: 5.12, fd: 1, hx: 370, h: .8, lean: .1, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], e: 's' },                  // turns to face Blue...
   { t: 5.38, hx: 372, h: .78, f: 'shock', e: 's' },
   { t: 5.52, hx: 350, air: 60, rot: -.9, h: .8, R: [-30, -50], L: [-30, -30], FF: [.2, .5], FB: [-.2, .4], f: 'ouch', e: 'o' },                // ...and is swept off his feet
@@ -114,9 +118,10 @@ const RK = [
   { t: 10.0, hx: 880, walk: 1, e: 'l' },
   // haymaker (Blue ducks it), then Red turns to look for Blue
   { t: 10.12, hx: 890, walk: 0, fw: 1, am: 1, h: .78, lean: -.12, bend: 20, R: [-60, -60], L: [48, -34], FF: [.3, 0], FB: [-.3, 0], f: 'grin', e: 's' },
-  { t: 10.34, hx: 925, h: .72, lean: .32, bend: 56, R: [176, -8], L: [30, -30], FF: [.5, 0], FB: [-.45, 0], e: 'o' },
-  { t: 10.62, hx: 965, h: .72, lean: .5, bend: 70, R: [60, 40], L: [20, 40], f: 'shock', e: 's' },
+  { t: 10.34, hx: 925, h: .72, lean: .32, bend: 56, R: [176, -8], L: [30, -30], FF: [.5, 0], FB: [-.45, 0], shx: 24, e: 'b' },
+  { t: 10.62, hx: 965, h: .72, lean: .5, bend: 70, R: [60, 40], L: [20, 40], shx: 0, f: 'shock', e: 's' },
   { t: 10.95, hx: 962, h: .8, lean: .1, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], fd: 1, e: 's' },
+  { t: 11.04, fd: 1 },
   { t: 11.1, fd: -1, hx: 958, f: 'shock', e: 's' },
   { t: 11.6, hx: 956, f: 'shock', e: 's' },
   { t: 11.9, hx: 956, f: 'neutral', e: 's' },
@@ -134,8 +139,8 @@ const RK = [
   { t: 15.45, hx: 820, walk: 1, e: 'l' },
   { t: 15.6, hx: 815, walk: 0, fw: 1, am: 1, h: .8, lean: .12, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], f: 'grin', e: 's' },
   { t: 15.9, hx: 815, h: .76, lean: -.05, R: [-30, -50], L: [48, -34], bend: 20, e: 's' },
-  { t: 16.1, hx: 835, h: .72, lean: .3, bend: 50, R: [174, -10], L: [30, -30], FF: [.5, 0], FB: [-.45, 0], e: 'o' },        // straight punch into the staff
-  { t: 16.3, hx: 830, h: .74, e: 's' },
+  { t: 16.1, hx: 880, h: .72, lean: .3, bend: 50, R: [174, -10], L: [30, -30], FF: [.5, 0], FB: [-.45, 0], shx: 22, e: 'b' },        // straight punch into the staff
+  { t: 16.3, hx: 830, h: .74, shx: 0, e: 's' },
   { t: 16.45, hx: 828, e: 'l' },
   { t: 16.62, hx: 890, air: 70, rot: -.55, h: .8, lean: 0, bend: 0, R: [-40, -40], L: [-30, -20], FF: [.2, .4], FB: [-.2, .3], f: 'ouch', e: 'o' },   // legs swept
   { t: 16.9, hx: 930, air: 0, rot: 0, h: .78, lean: .1, bend: 28, R: [70, -26], L: [48, -34], FF: [.3, 0], FB: [-.26, 0], f: 'shock', e: 's' },
@@ -166,7 +171,8 @@ let acc = 0; CONTACTS.forEach(c => { c.c = c.t; c.rc = c.t + acc; acc += c.hs; }
 const animTime = t => { let a = t; CONTACTS.forEach(c => { a -= Math.min(Math.max(t - c.rc, 0), c.hs); }); return a; };
 const realTime = a => { let r = a; CONTACTS.forEach(c => { if (a > c.c) r += c.hs; }); return r; };
 const hpAt = (w, a) => 100 - CONTACTS.filter(c => c.def === w && c.c <= a).reduce((s, c) => s + c.dmg * smooth((a - c.c) / .2), 0);
-const optsOf = (who, at, t) => poseOpts(poseAt(KEYS[who], at), t === undefined ? at : t, STYLE[who]);
+const TAB = { blue: buildFootTable(CKB, STYLE.blue, 22), red: buildFootTable(CKR, STYLE.red, 22) };   // planted feet stay put, then step
+const optsOf = (who, at) => poseOpts(poseAt(KEYS[who], at), at, STYLE[who], { tab: TAB[who], at, prev: poseAt(KEYS[who], at - .04), dt: .04 });
 
 /* ===== drawing ===== */
 function backdrop(cx, t) {
@@ -214,7 +220,8 @@ const EVENTS = [];
 function frame(t) {
   const at = animTime(t); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
   const mid = a => { const b = poseAt(CKB, a).hx, r = poseAt(CKR, a).hx, w = track(CAMW, a); return (b + r) / 2 + (w > 0 ? w * (r - (b + r) / 2) : -w * (b - (b + r) / 2)); }; let cx = 0; for (let k = 0; k < 7; k++) cx += mid(at - k * .05) / 7;
-  const z = track(CAMZ, at) * .72; let sh = 0; CONTACTS.forEach(c => { const dt = t - c.rc; if (dt > 0 && dt < 1) sh += (c.hs >= .1 ? 20 : 8) * Math.exp(-dt * 9) * Math.sin(t * 70); });
+  let kick = 0; CONTACTS.forEach(c => { const dt = t - c.rc; if (dt > 0 && dt < .5) kick += (c.ko ? .1 : c.hs >= .09 ? .05 : .025) * Math.exp(-dt * 7); });
+  const z = track(CAMZ, at) * .72 * (1 + kick); cx += Math.sin(t * .9) * 7 + Math.sin(t * 2.3) * 3; let sh = 0; CONTACTS.forEach(c => { const dt = t - c.rc; if (dt > 0 && dt < 1) sh += (c.hs >= .1 ? 20 : 8) * Math.exp(-dt * 9) * Math.sin(t * 70); });
   backdrop(cx, t); arena(cx, t);
   ctx.save(); ctx.translate(640 + sh, 470 + sh * .5); ctx.scale(z, z); ctx.translate(-cx, -400);
   floor(cx);
@@ -268,7 +275,12 @@ function frame(t) {
 CONTACTS.forEach(c => EVENTS.push({ t: c.rc, type: c.res, v: c.ko ? 1.8 : c.hs >= .09 ? 1 : .7, p: 0, who: c.def }));
 [[4.72, .5, 'blue'], [5.85, 1, 'red'], [8.85, 1.2, 'blue'], [14.5, 1, 'blue'], [18.35, 1.2, 'red']].forEach(([a, v, w]) => EVENTS.push({ t: realTime(a), type: 'land', v, p: 0, who: w }));
 EVENTS.push({ t: realTime(15.3), type: 'whoosh', v: 1, p: 0, who: 'blue' }, { t: realTime(15.3) + .08, type: 'block', v: .7, p: 0, who: 'blue' }, { t: 2.1, type: 'bell', p: 0 }, { t: realTime(17.8) + 1.0, type: 'ko', p: 0 }, { t: realTime(17.8) + 1.0 + 1.95, type: 'win', p: 0 });
-window.renderAt = s => { frame(s); }; window.__last = () => last; window.realTime = realTime; window.animTime = animTime; window.EVENTS = EVENTS;
+window.renderAt = s => { frame(s); };
+// motion blur: average n sub-frames across a shutter that is `shutter` of one frame long
+const ACC = document.createElement('canvas'); ACC.width = W; ACC.height = H; const actx = ACC.getContext('2d');
+window.renderBlur = (s, n = 5, shutter = .6, fps = 30) => { actx.globalAlpha = 1; actx.clearRect(0, 0, W, H);
+  for (let k = 0; k < n; k++) { frame(s + ((k + .5) / n - .5) * shutter / fps); actx.globalAlpha = 1 / (k + 1); actx.drawImage(document.getElementById('c'), 0, 0); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H); ctx.drawImage(ACC, 0, 0); }; window.__last = () => last; window.realTime = realTime; window.animTime = animTime; window.EVENTS = EVENTS;
 window.CONTACTS = CONTACTS.map(c => ({ rc: c.rc, c: c.c, att: c.att, def: c.def, k: c.limb, res: c.res, limb: c.limb, tgt: c.tgt })); window.MISSES = [{ rc: realTime(10.34), att: 'red', def: 'blue', k: 'haymaker', limb: 'armR' }];
 const CAMZ = [[0, .62], [.5, .62], [1.9, 1.2], [13.9, 1.2], [14.3, 1.1], [17.2, 1.1], [17.9, 1.55], [18.4, 1.5], [19.8, 1.15], [99, 1.15]];
 const CAMW = [[0, 0], [10.3, 0], [10.7, 1], [11.5, 1], [11.9, 0], [99, 0]];
